@@ -199,14 +199,19 @@ build_from_source() {
   for c in go node pnpm git; do command -v "$c" >/dev/null || missing+=("$c"); done
   ((${#missing[@]} == 0)) || die "building from source needs: ${missing[*]}. Install them (and keep your PATH with: sudo --preserve-env=PATH), or use a release or --binary."
 
-  local src="$SRC_DIR"
+  # $TMP stays root-owned.  Only this subdirectory belongs to the builder, so
+  # nothing root writes (the cookie jar, the final binary) lives where the
+  # builder can plant a symlink.
+  local bdir="$TMP/build" src="$SRC_DIR"
+  mkdir -m 700 "$bdir"
+  [[ $EUID -ne 0 ]] || chown "$SUDO_USER" "$bdir"
+
   if ! is_checkout; then
     log "no local checkout: cloning https://github.com/${REPO}"
-    src="$TMP/src"
+    src="$bdir/src"
     if ((DRY_RUN)); then
       printf '+ git clone --depth 1 https://github.com/%s %s\n' "$REPO" "$src"
     else
-      chmod 755 "$TMP"
       if [[ "$VERSION" == latest ]]; then
         as_builder git clone --depth 1 "https://github.com/${REPO}.git" "$src"
       else
@@ -223,21 +228,36 @@ build_from_source() {
   log "building the web UI and the server (version $ver); this takes a few minutes"
   if ((DRY_RUN)); then
     printf '+ make -C %s/Adguardhome ui-deps ui-build   (as %s)\n' "$src" "${SUDO_USER:-$USER}"
-    printf '+ go build -trimpath -o %s/sluice .\n' "$TMP"
+    printf '+ go build -trimpath -o %s/build/sluice . then copy as root\n' "$TMP"
     : >"$TMP/sluice"
     return
   fi
 
-  # The build user writes the result, so the temporary directory must be theirs.
-  [[ $EUID -ne 0 ]] || chown "$SUDO_USER" "$TMP"
   as_builder make -C "$src/Adguardhome" ui-deps ui-build
   (
     cd "$src/Adguardhome"
     as_builder env CGO_ENABLED=0 go build -trimpath \
       -ldflags "-s -w -X ${pkg}.version=${ver} -X ${pkg}.channel=release -X ${pkg}.committime=${ts}" \
-      -o "$TMP/sluice" .
+      -o "$bdir/sluice" .
   )
-  [[ -x "$TMP/sluice" ]] || die "the build produced no binary"
+  take_artifact "$bdir/sluice" "$TMP/sluice"
+}
+
+# take_artifact copies a file the builder produced into a root-owned path.  It
+# opens the file once, checks that the open descriptor is a regular file, and
+# copies from that descriptor, so a symlink swapped in afterwards is not followed.
+take_artifact() {
+  local from="$1" to="$2"
+  [[ -f "$from" && ! -L "$from" ]] || die "the build produced no regular file at $from"
+  exec 3<"$from"
+  if [[ "$(stat -L -c %F /dev/fd/3)" != "regular file" ]]; then
+    exec 3<&-
+    die "the build output is not a regular file"
+  fi
+  cat <&3 >"$to"
+  exec 3<&-
+  chmod 755 "$to"
+  [[ -s "$to" ]] || die "the build produced an empty binary"
 }
 
 fetch_binary() {
