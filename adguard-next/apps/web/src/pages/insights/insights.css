@@ -1,0 +1,10 @@
+.insights__windows {
+  display: flex;
+  gap: 8px;
+}
+
+.insights__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}

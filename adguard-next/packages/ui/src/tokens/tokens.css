@@ -1,0 +1,153 @@
+/*
+ * Sluice design tokens (Material 3 roles).
+ * Sumber nilai awal: palet produk (primary #2456A6, surface #F7F8FC, dst).
+ * Pasangan teks/latar divalidasi WCAG AA oleh tokens.test.ts, jadi ubah nilai
+ * di sini lalu jalankan `pnpm test`.
+ */
+
+/* Light scheme */
+:root {
+  --surface: #f7f8fc;
+  --surface-dim: #d9dbe0;
+  --surface-bright: #f7f8fc;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f2f4f9;
+  --surface-container: #eef1f6;
+  --surface-container-high: #e8ebf1;
+  --surface-container-highest: #e2e5eb;
+  --on-surface: #191c20;
+  --on-surface-variant: #5f6368;
+  --outline: #737781;
+  --outline-variant: #c3c7cf;
+
+  --primary: #2456a6;
+  --on-primary: #ffffff;
+  --primary-container: #d9e7ff;
+  --on-primary-container: #0b2a5c;
+  --secondary: #4f5b6e;
+  --on-secondary: #ffffff;
+  --secondary-container: #dce4f2;
+  --on-secondary-container: #2a3647;
+  --tertiary: #824500;
+  --tertiary-container: #a65900;
+
+  --success: #217346;
+  --on-success: #ffffff;
+  --success-container: #d6efdf;
+  --on-success-container: #0e3b22;
+  --warning: #9a5b00;
+  --on-warning: #ffffff;
+  --warning-container: #ffe7c2;
+  --on-warning-container: #3d2300;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --font: 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --icon-font: 'Material Symbols Rounded';
+
+  /* Skala spasi 4px. Kerapatan (density) hanya mengubah --density-* di bawah. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-sm: 0.25rem;
+  --radius: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-pill: 9999px;
+
+  --margin: 1.5rem;
+  --margin-mobile: 1rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+
+  /* Density: comfortable (default). */
+  --density-row: 56px;
+  --density-gap: 16px;
+  --density-card-pad: 20px;
+  --page-gap: 24px;
+}
+
+/* Compact density: baris dan jarak lebih rapat untuk tabel dan log. */
+:root[data-density='compact'] {
+  --density-row: 40px;
+  --density-gap: 12px;
+  --density-card-pad: 16px;
+  --page-gap: 16px;
+}
+
+/* Dark scheme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --surface: #0f172a;
+    --surface-dim: #090d16;
+    --surface-bright: #1e293b;
+    --surface-container-lowest: #020617;
+    --surface-container-low: #131c31;
+    --surface-container: #1e293b;
+    --surface-container-high: #334155;
+    --surface-container-highest: #475569;
+    --on-surface: #f8fafc;
+    --on-surface-variant: #cbd5e1;
+    --outline: #94a3b8;
+    --outline-variant: #334155;
+    --primary: #a9c7ff;
+    --on-primary: #0b2a5c;
+    --primary-container: #1d4ed8;
+    --on-primary-container: #dbeafe;
+    --secondary-container: #334155;
+    --on-secondary-container: #e2e8f0;
+    --success: #6fcf97;
+    --on-success: #003919;
+    --success-container: #0f4a2a;
+    --on-success-container: #c8f2d6;
+    --warning: #f5b544;
+    --on-warning: #3d2300;
+    --warning-container: #5c3b00;
+    --on-warning-container: #ffe0a8;
+    --error: #f87171;
+    --on-error: #450a0a;
+    --error-container: #7f1d1d;
+    --on-error-container: #fee2e2;
+  }
+}
+:root[data-theme='dark'] {
+  --surface: #0f172a;
+  --surface-dim: #090d16;
+  --surface-bright: #1e293b;
+  --surface-container-lowest: #020617;
+  --surface-container-low: #131c31;
+  --surface-container: #1e293b;
+  --surface-container-high: #334155;
+  --surface-container-highest: #475569;
+  --on-surface: #f8fafc;
+  --on-surface-variant: #cbd5e1;
+  --outline: #94a3b8;
+  --outline-variant: #334155;
+  --primary: #a9c7ff;
+  --on-primary: #0b2a5c;
+  --primary-container: #1d4ed8;
+  --on-primary-container: #dbeafe;
+  --secondary-container: #334155;
+  --on-secondary-container: #e2e8f0;
+  --success: #6fcf97;
+  --on-success: #003919;
+  --success-container: #0f4a2a;
+  --on-success-container: #c8f2d6;
+  --warning: #f5b544;
+  --on-warning: #3d2300;
+  --warning-container: #5c3b00;
+  --on-warning-container: #ffe0a8;
+  --error: #f87171;
+  --on-error: #450a0a;
+  --error-container: #7f1d1d;
+  --on-error-container: #fee2e2;
+}

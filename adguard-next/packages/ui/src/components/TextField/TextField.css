@@ -1,0 +1,94 @@
+.tf-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.tf-label {
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+
+.tf {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tf__input {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 2px solid var(--primary);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  outline: none;
+  transition: background-color 200ms ease;
+}
+
+.tf.has-leading .tf__input {
+  padding-left: 44px;
+}
+
+.tf.has-trailing .tf__input {
+  padding-right: 48px;
+}
+
+.tf__input::placeholder {
+  color: var(--on-surface-variant);
+}
+
+.tf__input:hover {
+  background: var(--surface-container-highest);
+}
+
+.tf__input:focus-visible {
+  box-shadow: inset 0 -2px 0 0 var(--primary);
+}
+
+.tf__lead,
+.tf__error {
+  position: absolute;
+  pointer-events: none;
+  color: var(--on-surface-variant);
+}
+
+.tf__lead {
+  left: 14px;
+}
+
+.tf__error {
+  right: 14px;
+  color: var(--error);
+}
+
+.tf__trailing {
+  position: absolute;
+  right: 8px;
+}
+
+.tf.is-error .tf__input {
+  border-bottom-color: var(--error);
+}
+
+.tf.is-error .tf__lead {
+  color: var(--error);
+}
+
+.tf__support {
+  min-height: 16px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--error);
+}

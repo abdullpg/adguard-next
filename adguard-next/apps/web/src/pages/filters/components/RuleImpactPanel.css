@@ -1,0 +1,52 @@
+.impact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.impact h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.impact p {
+  margin: 0;
+}
+
+.impact__group {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+}
+
+.impact__top {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.impact__top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.impact__domain {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
+
+.impact__muted,
+.impact__note {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+.impact__error {
+  color: var(--error);
+}

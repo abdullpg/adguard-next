@@ -1,0 +1,3 @@
+/* Entry point desain: token lalu base. Komponen mengimpor CSS-nya sendiri. */
+@import './tokens/tokens.css';
+@import './tokens/base.css';

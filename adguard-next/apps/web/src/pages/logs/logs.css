@@ -1,0 +1,42 @@
+.logs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.logs__danger {
+  border: 1px solid var(--error);
+}
+
+.logs__danger-row,
+.logs__confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.logs__confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.logs__note {
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.logs__hint {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+.logs__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

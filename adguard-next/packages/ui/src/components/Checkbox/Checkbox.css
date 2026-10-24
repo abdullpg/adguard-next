@@ -1,0 +1,45 @@
+.checkbox {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 24px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.checkbox input,
+.radio input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.checkbox input:focus-visible,
+.radio input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.checkbox input:disabled,
+.radio input:disabled {
+  cursor: default;
+}
+
+.checkbox:has(input:disabled),
+.radio:has(input:disabled) {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.checkbox__text {
+  display: grid;
+  gap: 2px;
+}
+
+.checkbox__helper {
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}

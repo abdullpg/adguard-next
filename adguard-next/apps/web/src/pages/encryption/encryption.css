@@ -1,0 +1,24 @@
+.encryption {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.encryption__fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.encryption__hint {
+  margin: 12px 0 0;
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+}
+
+.encryption__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

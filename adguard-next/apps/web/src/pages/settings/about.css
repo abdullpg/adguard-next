@@ -1,0 +1,33 @@
+.about__block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.about__label {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.about__block code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.about__muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+}
+
+.about__kbd {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-container-high);
+  box-shadow: inset 0 -1px 0 var(--outline-variant);
+}

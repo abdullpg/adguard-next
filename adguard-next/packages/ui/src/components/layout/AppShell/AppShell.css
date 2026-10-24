@@ -1,0 +1,121 @@
+/* Kerangka: latar abu lembut berisi sidebar, dan satu panel utama bersudut membulat. Pemisahan hanya lewat warna permukaan, tanpa garis. */
+.app {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  background:
+    radial-gradient(900px 520px at 0% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 70%),
+    var(--surface-container);
+}
+
+.app__main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 8px 8px 8px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--surface-container-lowest)) 0, var(--surface-container-lowest) 240px);
+  /* Vignette tipis di tepi bawah panel, supaya konten tidak terpotong tegas. */
+  box-shadow: inset 0 -56px 64px -56px rgb(0 0 0 / 0.08);
+  border-radius: var(--radius-xl);
+}
+
+.app__content {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0;
+  /* Hanya area ini yang scroll; header dan navigasi tidak ikut bergerak. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap, var(--density-gap));
+}
+
+@media (min-width: 600px) {
+  .app__content {
+    padding: 20px 24px 24px;
+  }
+}
+
+@media (max-width: 599px) {
+  .app__main {
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+
+.app__content > * {
+  flex-shrink: 0;
+}
+
+@media (min-width: 1280px) {
+  .app__content {
+    padding: 24px 32px 32px;
+  }
+}
+
+.page > div {
+  gap: var(--page-gap, var(--density-gap));
+}
+
+/*
+ * Perpindahan halaman: hanya area konten yang bertransisi (sidebar dan header diam). Halaman keluar
+ * memudar ke arah berlawanan, halaman masuk memudar dari arah tujuan: turun di navigasi = geser naik.
+ */
+.app__content {
+  view-transition-name: page;
+}
+
+:root {
+  --page-shift: 12px;
+}
+
+:root[data-nav-dir='up'] {
+  --page-shift: -12px;
+}
+
+::view-transition-old(page) {
+  animation: page-out var(--motion-fast, 150ms) cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(page) {
+  animation: page-in var(--motion-base, 220ms) cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--page-shift) * -0.6));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--page-shift));
+  }
+}
+
+/* Browser tanpa View Transitions: halaman baru cukup memudar masuk. */
+@supports not (view-transition-name: page) {
+  .page {
+    animation: page-in var(--motion-base, 220ms) cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page),
+  .page {
+    animation: none;
+  }
+}

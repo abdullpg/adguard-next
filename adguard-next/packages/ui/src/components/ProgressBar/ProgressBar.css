@@ -1,0 +1,17 @@
+.progress {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-container-highest);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 300ms ease;
+}
+
+.progress__bar--error {
+  background: var(--error);
+}

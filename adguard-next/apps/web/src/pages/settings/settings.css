@@ -1,0 +1,88 @@
+.settings-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-shell__nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.settings-shell__nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+.settings-shell__nav-item:hover {
+  background: var(--surface-container-high);
+}
+
+.settings-shell__nav-item.is-active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.settings-shell__content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+
+@media (min-width: 640px) {
+  .settings-shell {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .settings-shell__nav {
+    flex-direction: column;
+    flex: none;
+    width: 180px;
+    position: sticky;
+    top: 0;
+  }
+
+  .settings-shell__nav-item {
+    justify-content: flex-start;
+  }
+
+  .settings-shell__content {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Dalam jendela berukuran tetap: navigasi diam, hanya isi yang scroll. */
+.ui-dialog--fixed .settings-shell {
+  height: 100%;
+  min-height: 0;
+}
+
+.ui-dialog--fixed .settings-shell__content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-gutter: stable;
+}

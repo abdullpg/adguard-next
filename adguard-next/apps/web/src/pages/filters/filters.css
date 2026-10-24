@@ -1,0 +1,48 @@
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.filters__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-blocklist {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.add-blocklist__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.filters__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filters__empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.add-blocklist__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-blocklist__group {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}

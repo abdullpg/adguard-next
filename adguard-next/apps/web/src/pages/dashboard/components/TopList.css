@@ -1,0 +1,64 @@
+.top-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top-list__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.top-list__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-list__label--mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 13px;
+}
+
+.top-list__value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+
+/* Baris masuk bertahap. Jeda kecil per baris, dan dimatikan jika pengguna minta gerakan dikurangi. */
+.top-list__item {
+  animation: top-list-in var(--motion-base, 240ms) var(--motion-ease, ease-out) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+.top-list__more {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+@keyframes top-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-list__item {
+    animation: none;
+  }
+}

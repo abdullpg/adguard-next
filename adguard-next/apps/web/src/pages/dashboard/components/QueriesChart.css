@@ -1,0 +1,147 @@
+.chart-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.chart__yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1;
+  min-width: 36px;
+  text-align: right;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 0;
+}
+
+.chart__plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius);
+  touch-action: pan-y;
+}
+
+.chart__plot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.chart {
+  width: 100%;
+  height: 180px;
+  display: block;
+  overflow: visible;
+}
+
+.chart__grid {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+
+.chart__line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart__line.is-total { stroke: var(--primary); }
+.chart__line.is-blocked { stroke: var(--error); }
+
+/* Isi area datar dan tipis (tanpa gradient), hanya untuk membaca bentuknya. */
+.chart__area.is-total {
+  fill: var(--primary);
+  opacity: 0.1;
+}
+
+.chart__cursor {
+  stroke: var(--outline);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart__dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  pointer-events: none;
+}
+.chart__dot.is-total { background: var(--primary); }
+.chart__dot.is-blocked { background: var(--error); }
+
+.chart__tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(calc(-100% - 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+  font-variant-numeric: tabular-nums;
+}
+.chart__plot.is-drill {
+  cursor: pointer;
+}
+.chart__drill {
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+.chart__tip.is-right { transform: translateX(12px); }
+.chart__tip i { display: inline-block; margin: 0 4px 0 0; }
+
+.chart__avg {
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.chart__empty {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}
+
+.chart__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.chart__key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-left: 8px;
+}
+.chart__key.is-total { background: var(--primary); }
+.chart__key.is-blocked { background: var(--error); }
+
+/* Grafik terbuka dari kiri ke kanan sekali saat muncul; pembaruan data berikutnya tidak mengulang. */
+.chart {
+  animation: reveal 400ms var(--motion-ease) both;
+}
+@keyframes reveal {
+  from { clip-path: inset(-4px 100% -4px 0); }
+  to { clip-path: inset(-4px -4px -4px 0); }
+}

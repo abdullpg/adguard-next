@@ -1,0 +1,38 @@
+.pill {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pill--on {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+
+.pill--off {
+  background: var(--surface-container-highest);
+  color: var(--on-surface-variant);
+}
+
+.pill--warning {
+  background: var(--warning-container);
+  color: var(--on-warning-container);
+}
+
+.pill--blocked {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+
+.pill--allowed {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}

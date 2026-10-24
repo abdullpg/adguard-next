@@ -1,0 +1,32 @@
+# Build and test output
+/dist/
+node_modules/
+.pnpm-store/
+**/dist/
+Adguardhome/build/*
+!Adguardhome/build/gitkeep
+*.log
+*.test
+coverage.txt
+
+# Local data and secrets: never commit these
+AdGuardHome.yaml*
+*.db
+*.key
+*.pem
+.env
+.env.*
+*.zip
+
+# Not part of Sluice
+/uBlock/
+/form-lab/
+/stitch_sluice_dns_control_panel/
+*.pdf
+
+# Local leftovers
+/.agh-build/
+/Adguardhome/.git.upstream/
+/docs/logs/*.log
+*.tmp
+*.mmdb

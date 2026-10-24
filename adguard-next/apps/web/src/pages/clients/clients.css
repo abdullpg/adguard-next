@@ -1,0 +1,27 @@
+.clients {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clients__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.clients__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clients__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.clients__empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}

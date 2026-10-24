@@ -1,0 +1,4 @@
+BenchmarkQueryLog_Add_base-12    	  300000	      1289 ns/op	    1040 B/op	      12 allocs/op
+BenchmarkQueryLog_Add_base-12    	  300000	      1294 ns/op	    1040 B/op	      12 allocs/op
+BenchmarkQueryLog_Add_base-12    	  300000	      1090 ns/op	    1040 B/op	      12 allocs/op
+ok  	github.com/AdguardTeam/AdGuardHome/internal/querylog	1.182s

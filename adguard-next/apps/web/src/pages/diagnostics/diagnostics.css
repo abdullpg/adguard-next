@@ -1,0 +1,10 @@
+.diagnostics__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diagnostics__empty {
+  margin: 0;
+  color: var(--on-surface-variant);
+}

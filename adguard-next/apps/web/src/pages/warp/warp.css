@@ -1,0 +1,20 @@
+.warp {
+  display: grid;
+  gap: 16px;
+}
+
+.warp__note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.warp__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

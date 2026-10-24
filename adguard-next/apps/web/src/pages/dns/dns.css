@@ -1,0 +1,53 @@
+.dns {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dns__row,
+.dns__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dns__footer {
+  justify-content: flex-end;
+}
+
+.dns__hint {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.dns__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dns__toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dns__toggle-label {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.dns__results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}

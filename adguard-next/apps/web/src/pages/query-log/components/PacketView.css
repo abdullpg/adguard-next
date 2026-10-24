@@ -1,0 +1,141 @@
+.packet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.packet__hint {
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.packet__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.packet__source {
+  display: flex;
+  gap: 8px;
+}
+
+.packet__expert {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.packet__expert-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--surface-container-high);
+}
+
+.packet__expert-item.is-warning {
+  background: color-mix(in srgb, var(--warning, #9a5b00) 16%, transparent);
+}
+
+.packet__sev {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.packet__tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.packet__tree .packet__tree {
+  max-height: none;
+  overflow: visible;
+  padding-left: 18px;
+}
+
+.packet__tree summary {
+  cursor: pointer;
+}
+
+.packet__node {
+  all: unset;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.packet__node:hover {
+  background: var(--surface-container-high);
+}
+
+.packet__node:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
+.packet__node.is-selected {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.packet__hexhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.packet__hex {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 20px;
+  overflow-x: auto;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface-container-high);
+}
+
+.packet__row {
+  display: flex;
+  gap: 16px;
+  white-space: pre;
+}
+
+.packet__off {
+  color: var(--on-surface-variant);
+}
+
+.packet__cells {
+  display: inline-flex;
+  gap: 6px;
+  min-width: calc(16 * 2ch + 15 * 6px);
+}
+
+.packet__cells span,
+.packet__ascii span {
+  border-radius: 2px;
+}
+
+.packet__cells .is-selected,
+.packet__ascii .is-selected {
+  background: var(--primary);
+  color: var(--on-primary);
+}

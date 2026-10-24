@@ -1,0 +1,57 @@
+.install {
+  min-height: 100vh;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+
+.install__card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--surface-container-lowest);
+}
+
+.install__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.install__product {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+.install__step {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.install__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.install__strength {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.install__hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.install__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}

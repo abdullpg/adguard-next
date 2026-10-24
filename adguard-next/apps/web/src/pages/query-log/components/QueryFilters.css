@@ -1,0 +1,11 @@
+.query-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.query-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

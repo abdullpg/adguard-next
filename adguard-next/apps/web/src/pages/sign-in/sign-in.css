@@ -1,0 +1,113 @@
+.sign-in {
+  min-height: 100vh;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .sign-in {
+    padding: 24px;
+  }
+}
+
+.sign-in__card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--surface-container-lowest);
+  display: flex;
+  flex-direction: column;
+}
+
+.sign-in__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.sign-in__logo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.sign-in__product {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.sign-in__title {
+  font-size: 24px;
+  line-height: 32px;
+  margin-bottom: 4px;
+}
+
+.sign-in__sub {
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.sign-in__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sign-in__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.sign-in__submit {
+  width: 100%;
+}
+
+.sign-in__forgot {
+  align-self: center;
+}
+
+.sign-in__alert:empty {
+  display: none;
+}
+
+.sign-in__alert {
+  margin-bottom: 16px;
+}
+
+.sign-in__help {
+  margin: 0;
+  color: var(--on-surface-variant);
+  line-height: 1.5;
+}
+
+.sign-in__steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.sign-in__help code,
+.sign-in__steps code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-container-high);
+}
