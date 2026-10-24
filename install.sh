@@ -12,6 +12,8 @@ set -Eeuo pipefail
 
 REPO="abdullpg/adguard-next"
 BASE_URL=""
+FROM_SOURCE=0
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VERSION="latest"
 BINARY=""
 SHA256=""
@@ -45,6 +47,8 @@ Install
   --password-file FILE    read the password from FILE (first line); asked if missing
   --version TAG           release tag to download (default: latest)
   --binary PATH           use a local binary instead of downloading
+  --from-source           build from source instead of downloading a release (also the fallback
+                          when no release exists and this script sits in a checkout)
   --sha256 HEX            expected SHA-256 of the downloaded archive or binary
   --repo OWNER/REPO       release source (default: abdullpg/adguard-next)
   --base-url URL          download from URL instead of GitHub (a mirror, or a local test server)
@@ -114,6 +118,7 @@ parse_args() {
       --binary) BINARY="${2:?}"; shift 2 ;;
       --sha256) SHA256="${2:?}"; shift 2 ;;
       --repo) REPO="${2:?}"; shift 2 ;;
+      --from-source) FROM_SOURCE=1; shift ;;
       --base-url) BASE_URL="${2:?}"; shift 2 ;;
       --upstream) UPSTREAMS+=("${2:?}"); shift 2 ;;
       --bootstrap) BOOTSTRAPS+=("${2:?}"); shift 2 ;;
@@ -176,8 +181,72 @@ port_busy() {
 
 # ---------------------------------------------------------------- binary
 
+is_checkout() { [[ -d "$SRC_DIR/Adguardhome" && -d "$SRC_DIR/adguard-next" ]]; }
+
+# as_builder runs a command as the user who invoked sudo, never as root: a build
+# runs package install scripts, which must not get root.
+as_builder() {
+  if [[ $EUID -eq 0 ]]; then
+    [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]] || die "a source build must not run as root: start the installer with sudo from your own account (sudo --preserve-env=PATH ./install.sh --from-source ...), or use --binary"
+    sudo -u "$SUDO_USER" -H env "PATH=$PATH" "$@"
+  else
+    "$@"
+  fi
+}
+
+build_from_source() {
+  local c missing=()
+  for c in go node pnpm git; do command -v "$c" >/dev/null || missing+=("$c"); done
+  ((${#missing[@]} == 0)) || die "building from source needs: ${missing[*]}. Install them (and keep your PATH with: sudo --preserve-env=PATH), or use a release or --binary."
+
+  local src="$SRC_DIR"
+  if ! is_checkout; then
+    log "no local checkout: cloning https://github.com/${REPO}"
+    src="$TMP/src"
+    if ((DRY_RUN)); then
+      printf '+ git clone --depth 1 https://github.com/%s %s\n' "$REPO" "$src"
+    else
+      chmod 755 "$TMP"
+      if [[ "$VERSION" == latest ]]; then
+        as_builder git clone --depth 1 "https://github.com/${REPO}.git" "$src"
+      else
+        as_builder git clone --depth 1 --branch "$VERSION" "https://github.com/${REPO}.git" "$src"
+      fi
+    fi
+  fi
+
+  local ver="dev" ts
+  ver="$(git -C "$src" describe --tags --always --dirty 2>/dev/null || echo dev)"
+  ts="$(git -C "$src" log -1 --format=%ct 2>/dev/null || date +%s)"
+  local pkg="github.com/AdguardTeam/AdGuardHome/internal/version"
+
+  log "building the web UI and the server (version $ver); this takes a few minutes"
+  if ((DRY_RUN)); then
+    printf '+ make -C %s/Adguardhome ui-deps ui-build   (as %s)\n' "$src" "${SUDO_USER:-$USER}"
+    printf '+ go build -trimpath -o %s/sluice .\n' "$TMP"
+    : >"$TMP/sluice"
+    return
+  fi
+
+  # The build user writes the result, so the temporary directory must be theirs.
+  [[ $EUID -ne 0 ]] || chown "$SUDO_USER" "$TMP"
+  as_builder make -C "$src/Adguardhome" ui-deps ui-build
+  (
+    cd "$src/Adguardhome"
+    as_builder env CGO_ENABLED=0 go build -trimpath \
+      -ldflags "-s -w -X ${pkg}.version=${ver} -X ${pkg}.channel=release -X ${pkg}.committime=${ts}" \
+      -o "$TMP/sluice" .
+  )
+  [[ -x "$TMP/sluice" ]] || die "the build produced no binary"
+}
+
 fetch_binary() {
   TMP="$(mktemp -d)"
+  if ((FROM_SOURCE)); then
+    build_from_source
+    return
+  fi
+
   if [[ -n "$BINARY" ]]; then
     [[ -f "$BINARY" ]] || die "--binary: no such file: $BINARY"
     if [[ -n "$SHA256" ]]; then
@@ -204,7 +273,14 @@ fetch_binary() {
     return
   fi
 
-  curl -fsSL --retry 3 -o "$TMP/$asset" "$base/$asset" || die "download failed: $base/$asset"
+  if ! curl -fsSL --retry 3 -o "$TMP/$asset" "$base/$asset"; then
+    if is_checkout && confirm "No release found at $base. Build from this source checkout instead?"; then
+      build_from_source
+      return
+    fi
+
+    die "download failed: $base/$asset (no release yet?). Build from source with: sudo --preserve-env=PATH $0 --from-source"
+  fi
   if [[ -n "$SHA256" ]]; then
     echo "$SHA256  $TMP/$asset" | sha256sum -c --quiet - || die "SHA-256 of the archive does not match --sha256"
   else
