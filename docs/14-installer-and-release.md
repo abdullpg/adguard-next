@@ -8,6 +8,7 @@ Harus dijalankan dengan `sudo`. Tanpa root, pemasangan nyata berhenti dengan pes
 ```bash
 sudo ./install.sh --admin-user alice                       # unduh rilis terbaru, kata sandi ditanya
 sudo ./install.sh --binary ./sluice --password-file pw.txt # pakai binary lokal
+sudo --preserve-env=PATH ./install.sh --from-source --admin-user alice   # bangun dari sumber, tanpa rilis
 ./install.sh --dry-run --admin-user alice --with-warp --accept-warp-tos
 sudo ./install.sh --uninstall [--purge]
 ```
@@ -21,6 +22,9 @@ sudo ./install.sh --uninstall [--purge]
 6. Mengatur upstream (default: Quad9 DoH) dan bootstrap lewat API, lalu uji DNS dengan `dig`.
 7. Opsional `--set-system-dns`: mengarahkan koneksi NetworkManager aktif ke `127.0.0.1` dan `::1`, dengan cadangan nilai lama di `/var/lib/sluice/nm-backup.txt`.
 8. Opsional `--with-warp --accept-warp-tos`: memasang Cloudflare WARP (Debian/Ubuntu), mendaftar, dan memasang drop-in yang menyalakan WARP setelah Sluice aktif (memakai `docs/tools/sluice-setup.sh`). Syarat layanan Cloudflare harus Anda terima sendiri lewat flag.
+
+### Tanpa rilis: bangun dari sumber
+`--from-source` membangun UI dan server dari checkout ini (atau, di luar checkout, mengkloning `--repo` dengan `--version`). Pembangunan **tidak pernah berjalan sebagai root**: installer memakai akun yang memanggil `sudo` (`SUDO_USER`), karena `pnpm install` menjalankan skrip paket. Butuh `go`, `node`, `pnpm`, dan `git` yang sudah terpasang; installer tidak memasangnya. Karena `sudo` mengganti `PATH`, jalankan dengan `sudo --preserve-env=PATH` supaya `go` dan `pnpm` Anda terlihat. Bila unduhan rilis gagal dan skrip berada di checkout, installer menawarkan pembangunan yang sama. Diuji: pembangunan nyata sebagai pengguna biasa (binary 27 MB, versi terisi dari `git describe`) dan jalur fallback; **belum** diuji lewat `sudo` sungguhan.
 
 Jika konfigurasi sudah ada, pemasang hanya memperbarui binary dan unit (jalur upgrade); akun tidak dibuat ulang.
 

@@ -640,4 +640,5 @@ Aturan: **setiap pertemuan, temuan, keputusan, dan perubahan dicatat di sini**, 
 - **UI:** transisi halaman searah (View Transitions), gradasi/vignette halus, About rinci, jendela Settings berukuran tetap (3 pilihan), sign-in dengan info lupa kata sandi, nilai rata-rata respons (detik → ms) diperbaiki, render-ulang penuh pada polling diganti pembaruan di tempat.
 - **Jaringan:** `ipv6.ignore-auto-dns yes` pada "Wired connection 8" (nameserver IPv6 kedua di resolv.conf berpotensi membocorkan DNS). Unit yang berjalan adalah `sluice-dns.service`; usulan `After=warp-svc` tidak diterapkan.
 - **Pemasang dan rilis:** `install.sh`, `release.sh`, dokumen 14. Lihat 14 untuk yang sudah dan belum diuji.
+- **Installer:** `--from-source` (bangun sebagai `SUDO_USER`, bukan root) dan fallback otomatis saat rilis tidak ada.
 - **Repositori baru:** `git init` di `sluice/` (cabang `main`), riwayat upstream dipindah ke `Adguardhome/.git.upstream/`. Tes `home` tidak lagi mengunduh GeoIP ke pohon sumber (`assetsMgr.start("")` kini tidak melakukan apa pun). Commit awal lokal, belum di-push.
