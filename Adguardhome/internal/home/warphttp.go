@@ -27,6 +27,10 @@ type warpStatusResp struct {
 	Status string `json:"status"`
 	// AutoConnect reports whether Sluice connects WARP by itself.
 	AutoConnect bool `json:"auto_connect"`
+	// Endpoint is the Cloudflare address the tunnel is connected to.
+	Endpoint string `json:"endpoint"`
+	// ExitIP is the address the internet sees while WARP is on, or empty.
+	ExitIP string `json:"exit_ip"`
 	// PausedUntil is the Unix time in milliseconds when a timed pause ends, or 0.
 	PausedUntil int64 `json:"paused_until"`
 }
@@ -121,6 +125,12 @@ func warpStatus(ctx context.Context) (resp *warpStatusResp) {
 	first, _, _ := strings.Cut(out, "\n")
 	resp.Status = strings.TrimSpace(first)
 	resp.Connected = strings.Contains(out, "Status update: Connected")
+
+	if resp.Connected {
+		stats, _ := runWarpCLI(ctx, "tunnel", "stats")
+		resp.Endpoint = parseWarpEndpoint(stats)
+		resp.ExitIP = warpExit.get(ctx)
+	}
 
 	return resp
 }

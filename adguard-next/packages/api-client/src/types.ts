@@ -310,6 +310,10 @@ export interface WarpStatus {
   connected: boolean;
   version: string;
   status: string;
+  /** Alamat edge Cloudflare yang dipakai tunnel, kosong bila tidak tersambung. */
+  endpoint: string;
+  /** Alamat yang terlihat internet saat WARP aktif, kosong bila tidak terbaca. */
+  exit_ip: string;
   paused_until: number;
   /** Sluice menyambungkan WARP sendiri saat start dan bila putus. */
   auto_connect: boolean;

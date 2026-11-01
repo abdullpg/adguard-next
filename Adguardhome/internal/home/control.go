@@ -218,6 +218,7 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodPost, "/control/warp/disconnect", web.handleWarpDisconnect)
 	web.httpReg.Register(http.MethodPost, "/control/warp/pause", web.handleWarpPause)
 	web.httpReg.Register(http.MethodPut, "/control/warp/auto", web.handleWarpAuto)
+	web.httpReg.Register(http.MethodPost, "/control/warp/rotate", web.handleWarpRotate)
 
 	// Auto-connect: WARP tersambung saat Sluice start dan disambung ulang bila putus.
 	warpAuto.start(web.conf.workDir, web.logger)

@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { Show } from 'solid-js';
-import { Banner, Button, Card, ListItem, Skeleton, StaleNote, StatusPill, Switch } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Skeleton, StaleNote, StatusPill, Switch, TextField } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 
@@ -40,6 +40,21 @@ export const WarpPanel = () => {
     }
   };
 
+  const [endpoint, setEndpoint] = createSignal('');
+
+  const rotateWarp = async () => {
+    setWarpBusy(true);
+    setWarpNote('');
+    try {
+      setWarp(await api.warpRotate(endpoint().trim()));
+    } catch {
+      setWarpNote('Could not change the server. The endpoint must look like 162.159.198.2:443.');
+    } finally {
+      setWarpBusy(false);
+      void refetchWarp();
+    }
+  };
+
   const toggleWarp = async (on: boolean) => {
     setWarpBusy(true);
     setWarpNote('');
@@ -72,6 +87,33 @@ export const WarpPanel = () => {
                         tone={w().connected ? 'on' : 'off'}
                         label={!w().installed ? 'Not installed' : w().connected ? 'Connected' : 'Disconnected'}
                       />
+                    }
+                  />
+                  <ListItem
+                    headline="Server"
+                    supporting={w().connected ? 'Cloudflare edge address the tunnel is connected to.' : 'Not connected.'}
+                    trailing={<span>{w().endpoint || '—'}</span>}
+                  />
+                  <ListItem
+                    headline="Exit IP"
+                    supporting="The address websites see while WARP is on."
+                    trailing={<span>{w().exit_ip || '—'}</span>}
+                  />
+                  <ListItem
+                    headline="Change server"
+                    supporting="Reconnects to get a new address. Fill IP:PORT to force a server; leave empty to use Cloudflare's choice."
+                    trailing={
+                      <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
+                        <TextField
+                          label="Endpoint"
+                          placeholder="162.159.198.2:443"
+                          value={endpoint()}
+                          onInput={(e) => setEndpoint(e.currentTarget.value)}
+                        />
+                        <Button variant="outlined" loading={warpBusy()} disabled={!w().installed || warpBusy()} onClick={rotateWarp}>
+                          Change
+                        </Button>
+                      </div>
                     }
                   />
                   <ListItem

@@ -163,6 +163,8 @@ export const api = {
   warpStatus: () => request<WarpStatus>('/warp/status'),
   warpConnect: () => post<WarpStatus>('/warp/connect'),
   warpAutoConnect: (enabled: boolean) => put<WarpStatus>('/warp/auto', { enabled }),
+  /** Sambung ulang untuk ganti IP; `endpoint` (IP:PORT) opsional memaksa server tertentu. */
+  warpRotate: (endpoint = '') => post<WarpStatus>('/warp/rotate', { endpoint }),
   warpDisconnect: () => post<WarpStatus>('/warp/disconnect'),
   /** Putuskan WARP selama `minutes` menit, lalu sambungkan lagi otomatis. */
   warpPause: (minutes: number) => post<WarpStatus>('/warp/pause', { minutes }),

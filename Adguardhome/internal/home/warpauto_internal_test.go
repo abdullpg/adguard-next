@@ -35,3 +35,14 @@ func TestWarpAutoState_persist(t *testing.T) {
 	assert.False(t, en)
 	assert.False(t, off, "saving the setting clears a manual disconnect")
 }
+
+func TestParseWarpTrace(t *testing.T) {
+	assert.Equal(t, "104.28.1.2", parseWarpTraceIP("fl=1\nip=104.28.1.2\nwarp=on\n"))
+	assert.Equal(t, "", parseWarpTraceIP("ip=203.0.113.9\nwarp=off\n"), "direct address is not shown")
+	assert.Equal(t, "", parseWarpTraceIP(""))
+}
+
+func TestParseWarpEndpoint(t *testing.T) {
+	assert.Equal(t, "162.159.198.2", parseWarpEndpoint("Tunnel Protocol: MASQUE\nEndpoints: 162.159.198.2, ::\nColo: SIN\n"))
+	assert.Equal(t, "", parseWarpEndpoint("Colo: SIN\n"))
+}
