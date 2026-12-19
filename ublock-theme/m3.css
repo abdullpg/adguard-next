@@ -44,3 +44,30 @@ input[type="url"],
 input[type="number"] {
     border-radius: var(--button-border-radius);
 }
+
+/* Halaman setting: tiap bagian menjadi kartu di kolom tengah, centang menjadi sakelar. */
+body > .fieldset {
+    box-sizing: border-box;
+    width: min(720px, calc(100% - 32px));
+    margin: 16px auto;
+    padding: 12px 20px;
+    border: 1px solid rgb(127 127 127 / .24);
+    border-radius: 16px;
+}
+body > .fieldset ~ hr { display: none; }
+body > .fieldset .fieldset-header { margin: 0 0 4px; font-size: 16px; }
+body > .fieldset .li { min-height: 44px; display: flex; align-items: center; margin: 0; }
+body > .fieldset .li > label { flex: 1; align-items: center; }
+body > .fieldset .checkbox { order: 2; width: 40px; height: 24px; margin-inline: auto 0; position: relative; }
+body > .fieldset .checkbox ~ span { margin-inline-end: 16px; }
+body > .fieldset .checkbox > input[type="checkbox"] { width: 40px; height: 24px; }
+body > .fieldset .checkbox > input[type="checkbox"] + svg { width: 40px; height: 24px; border: 0; border-radius: 12px; background: rgb(127 127 127 / .35); }
+body > .fieldset .checkbox > input[type="checkbox"] + svg path { display: none; }
+body > .fieldset .checkbox::after { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; pointer-events: none; transition: transform .15s; }
+body > .fieldset .checkbox:has(input:checked) > input + svg { background: #2456a6; }
+body > .fieldset .checkbox:has(input:checked)::after { transform: translateX(16px); }
+body > .fieldset .checkbox:has(input:disabled) { opacity: .45; }
+
+/* Daftar filter: kolom yang sama lebarnya, tiap kelompok satu kartu. */
+#actions, #actions ~ div:not(#lists), #lists { width: min(720px, calc(100% - 32px)); margin-inline: auto; }
+#lists .listEntry[data-role="node"][data-parent="root"] { margin: 8px 0; padding: 8px 16px; border: 1px solid rgb(127 127 127 / .24); border-radius: 12px; }

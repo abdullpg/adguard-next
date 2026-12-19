@@ -18,6 +18,7 @@ Dokumentasi untuk proyek Sluice: fork AdGuard Home menuju platform DNS pribadi.
 | [12-ui-redesign-direction.md](12-ui-redesign-direction.md) | Arah rombak UI: Material 3 + Fluent 2 + observabilitas, temuan, dan ide |
 | [13-upstream-dns-proposal.md](13-upstream-dns-proposal.md) | Usulan `upstream_dns`, bukti dari log, dan koreksi unit systemd |
 | [14-installer-and-release.md](14-installer-and-release.md) | Pemasang `install.sh`, rilis `release.sh`, apa yang sudah dan belum diuji |
+| [15-iblock-dan-privacy.md](15-iblock-dan-privacy.md) | Ekstensi iBlock, halaman Privacy, Snowflake, kunci DNS, dan API tambahan |
 | [tools/smoke-test.sh](tools/smoke-test.sh) | Skrip uji cepat untuk semua endpoint utama (aman, hanya membaca) |
 
 Repo yang diaudit: `/mnt/second-brain-projects/sluice/Adguardhome` (branch kerja `feat/querylog-live-sse`, dari `master` `v1.0.0-b.1-17-gb13042b0`).

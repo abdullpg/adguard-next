@@ -4,7 +4,7 @@
 set -euo pipefail
 VERSION=1.77.4
 # Versi iBlock sendiri; VERSION di atas adalah rilis uBlock yang dipakai.
-IBLOCK_VERSION=1.3.0
+IBLOCK_VERSION=1.3.1
 # DuckDuckGo autoconsent (MPL-2.0): penolak banner cookie.
 CONSENT_VERSION=19.4.0
 CONSENT_SHA256=fa721331b4af24c296bf0fdb089540e09a2664507b6d2982149dd680aaa1e079
@@ -27,6 +27,15 @@ cp "$TMP/package/LICENSE" "$X/LICENSE-autoconsent.txt"
 # Cegah situs melihat alamat lokal lewat WebRTC sejak pasang pertama.
 grep -q 'webrtcIPAddressHidden: false' "$X/js/background.js"
 sed -i 's/webrtcIPAddressHidden: false/webrtcIPAddressHidden: true/' "$X/js/background.js"
+# Setting Sluice menjadi satu tab di dashboard lengkap, bukan halaman terpisah.
+python3 -I - "$X/dashboard.html" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+html = p.read_text()
+mark = '<button class="tabButton" type="button" data-pane="3p-filters.html"'
+assert html.count(mark) == 1
+p.write_text(html.replace(mark, '<button class="tabButton" type="button" data-pane="sluice.html" tabindex="0">Sluice</button><!--\n     --><button class="tabButton" type="button" data-pane="sluice-test.html" tabindex="0">Leak test</button><!--\n     -->' + mark))
+PY
 cat "$ROOT/ublock-theme/m3.css" >>"$X/css/themes/default.css"
 mkdir -p "$X/css/fonts"
 cp "$ROOT/adguard-next/packages/ui/src/tokens/fonts/roboto-flex-latin.woff2" "$X/css/fonts/"
@@ -57,7 +66,8 @@ m["content_scripts"].append({
 # Daftarnya diperbarui sendiri oleh ekstensi, terlepas dari versi iBlock.
 p = x / "assets" / "assets.json"
 assets = json.loads(p.read_text())
-for key in ("IDN-0", "adguard-spyware-url", "ublock-annoyances"):
+for key in ("IDN-0", "adguard-spyware-url", "ublock-annoyances",
+            "adguard-popup-overlays", "adguard-mobile-app-banners", "adguard-other-annoyances", "adguard-widgets"):
     assets[key].pop("off")
 # Registri dari GitHub akan mencabut pilihan di atas, jadi hanya salinan lokal
 # yang dipakai. Isi daftar filter tetap diperbarui dari sumbernya masing-masing.
@@ -71,9 +81,9 @@ html = page.read_text()
 assert "</body>" in html
 page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n<script src="js/sluice-consent.js" type="module"></script>\n<script src="js/sluice-watch-bg.js" type="module"></script>\n</body>'))
 PY
-cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,-grade,-watch,-watch-bg,}.js "$X/js/"
+cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,-grade,-watch,-watch-bg,-test,}.js "$X/js/"
 cp "$ROOT"/ublock-theme/sluice{,-popup}.css "$X/css/"
-cp "$ROOT"/ublock-theme/sluice{,-popup}.html "$X/"
+cp "$ROOT"/ublock-theme/sluice{,-popup,-test}.html "$X/"
 for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do
   [[ -f $f || $f == *-warn.png ]] || continue
   size=$(basename "$f" .png); size=${size#icon_}; size=${size%%-*}

@@ -2,6 +2,7 @@ import { Show, createSignal } from 'solid-js';
 import { Tabs } from '@adguard/ui';
 import { IblockLog } from './IblockLog';
 import { QueryLogPage } from './QueryLogPage';
+import './query-log.css';
 
 type Source = 'dns' | 'iblock';
 
@@ -13,8 +14,9 @@ export const QueryLogTabs = () => {
     <>
       <Tabs
         label="Log source"
+        class="query-source"
         items={[
-          { id: 'dns', label: 'DNS' },
+          { id: 'dns', label: 'Sluice DNS' },
           { id: 'iblock', label: 'iBlock' },
         ]}
         value={source()}

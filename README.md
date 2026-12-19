@@ -6,8 +6,13 @@ A private DNS platform built on [AdGuard Home](https://github.com/AdguardTeam/Ad
 |---|---|
 | `Adguardhome/` | The Go server: DNS engine, filtering, query log, and the `/control` API |
 | `adguard-next/` | The web console (SolidJS + Vite + pnpm); the only UI |
+| `ublock-theme/` | Sumber iBlock: skrip tambahan dan `build.sh` |
 | `docs/` | Notes, audits, and guides (start at `docs/README.md`) |
 | `install.sh`, `release.sh` | Installer and release builder (`docs/14-installer-and-release.md`) |
+
+## Tambahan Sluice
+iBlock (ekstensi Brave/Chromium), halaman Privacy, Snowflake, dan integrasi WARP: lihat
+`docs/15-iblock-dan-privacy.md` dan `CHANGELOG.md`.
 
 ## Install
 ```sh

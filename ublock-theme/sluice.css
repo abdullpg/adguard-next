@@ -6,6 +6,7 @@ header { display: flex; align-items: baseline; gap: 12px; padding: 16px 24px; bo
 header strong { font-size: 18px; }
 header span, small, dt { color: var(--muted); font-size: 12px; }
 header a { margin-left: auto; }
+header[hidden] { display: none; }
 a { color: var(--primary); }
 main { max-width: 640px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 section { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }

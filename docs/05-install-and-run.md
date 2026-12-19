@@ -384,3 +384,6 @@ Mematikan VM dengan `virsh shutdown linux2024` sebaiknya dilakukan sengaja, kare
 - Ekspor config menyembunyikan password dan private key TLS.
 - Rollback snapshot tidak mengembalikan user atau private key TLS lama.
 - Fitur tindakan (blokir, aturan, rollback, profil) butuh klik manusia. Tidak ada yang otomatis.
+
+## 12. iBlock dan Privacy
+Lihat [15-iblock-dan-privacy.md](15-iblock-dan-privacy.md).

@@ -642,3 +642,13 @@ Aturan: **setiap pertemuan, temuan, keputusan, dan perubahan dicatat di sini**, 
 - **Pemasang dan rilis:** `install.sh`, `release.sh`, dokumen 14. Lihat 14 untuk yang sudah dan belum diuji.
 - **Installer:** `--from-source` (bangun sebagai `SUDO_USER`, bukan root) dan fallback otomatis saat rilis tidak ada.
 - **Repositori baru:** `git init` di `sluice/` (cabang `main`), riwayat upstream dipindah ke `Adguardhome/.git.upstream/`. Tes `home` tidak lagi mengunduh GeoIP ke pohon sumber (`assetsMgr.start("")` kini tidak melakukan apa pun). Commit awal lokal, belum di-push.
+
+## 2026-12-19 — Privacy, Snowflake, iBlock, panel Material 3
+- **Lambat:** upstream Quad9 tidak terjangkau lewat WARP; diganti AdGuard unfiltered (parallel).
+- **Panel:** lag (font luar diganti lokal), query log live (SSE tidak di-gzip), restyle Material 3, snackbar, dashboard DNS dan iBlock.
+- **Server:** Snowflake v2.15.5 tertanam, cek situs, endpoint iBlock, pengecualian dan protokol WARP, versi 1.1.0.
+- **iBlock:** 1.1.0 sampai 1.3.1 (lihat `CHANGELOG.md` dan dokumen 15).
+- **Keamanan:** tiga temuan pemeriksaan otomatis ditutup (rentang alamat cek situs, sinyal mati pengacak, pesan dari halaman).
+- **Sistem:** DNS dikunci lewat drop-in NetworkManager; binary dipasang di `~/.local/share/sluice/bin`, cadangan `*.bak-20261219-*`.
+- **Belum:** push GitHub (token `gh` tidak berlaku); iBlock belum diuji menyeluruh di profil Brave harian; De-AMP, zapper, dan ikon peringatan belum diuji.
+- **Malam:** popup ala Shields, tab Leak test, gaya dashboard, tabel iBlock disamakan. Temuan: Shields di profil uji menyamarkan hasil blokir iBlock.

@@ -4,7 +4,7 @@ const $ = selector => document.querySelector(selector);
 const ub = (what, more) => vAPI.messaging.send('popupPanel', { what, ...more });
 const bg = message => new Promise(done => chrome.runtime.sendMessage(message, done));
 const say = text => { $('#message').textContent = text; $('#message').hidden = text === ''; };
-const fail = error => say(error.message === '401' ? 'Log in to Sluice to use these controls (More, Open Sluice).' : 'Could not reach Sluice.');
+const fail = error => say(error.message === '401' ? 'Log in to Sluice to use these controls (Advanced options, Open Sluice).' : 'Could not reach Sluice.');
 
 // Tindakan yang berdampak luas perlu klik kedua.
 const armed = new WeakSet();
@@ -28,11 +28,12 @@ const showSite = async () => {
     $('#host').textContent = web ? page.pageHostname : 'This page cannot be filtered';
     $('#site').checked = web && !page.isTrustedSite;
     $('#site').disabled = $('#pause').disabled = $('#broken').disabled = $('#bypass').disabled = !web;
-    $('#pageCount').textContent = `${page.pageCounts?.blocked.any || 0} blocked on this page`;
+    $('#count').textContent = (page.pageCounts?.blocked.any || 0).toLocaleString();
+    $('#siteText').textContent = !web ? '' : page.isTrustedSite ? 'Blocking is off for this site' : 'Blocking is on for this site';
     const { sluicePauses = {} } = await new Promise(done => chrome.storage.local.get('sluicePauses', done));
     const until = sluicePauses[page.pageURL];
     if ( until && page.isTrustedSite ) {
-        $('#pageCount').textContent = `Allowed for ${Math.max(1, Math.ceil((until - Date.now()) / 60000))} more min`;
+        $('#siteText').textContent = `Allowed for ${Math.max(1, Math.ceil((until - Date.now()) / 60000))} more min`;
     }
 };
 $('#site').addEventListener('change', async () => {
@@ -74,7 +75,7 @@ const drawMap = parties => {
     nodes.push(svg('circle', { cx: 160, cy: 104, r: 10, class: 'hub' }));
     $('#map').replaceChildren(...nodes);
     const blocked = parties.filter(p => p.blocked > 0).length;
-    $('#mapText').textContent = parties.length ? `${parties.length} other domains, ${blocked} blocked` : 'No other domain';
+    $('#mapText').textContent = parties.length ? `${parties.length} other ${parties.length === 1 ? 'domain' : 'domains'}, ${blocked} blocked` : 'No other domain';
 };
 const GRADE_COLORS = { A: '#15803d', B: '#4d7c0f', C: '#a16207', D: '#c2410c', E: '#b91c1c', F: '#7f1d1d' };
 let show = {};
@@ -82,7 +83,7 @@ const showSiteReport = async () => {
     const r = web && await bg({ sluice: 'site', tabId: page.tabId });
     $('#grade').hidden = !r || show.sluiceGrade === false;
     $('#gradeText').hidden = $('#grade').hidden;
-    $('#mapBox').hidden = !r || show.sluiceMap === false;
+    $('#mapBox').hidden = !r || show.sluiceMap === false || r.parties.length === 0;
     $('#alarm').hidden = !r || show.sluiceAlarm === false || r.reads.length === 0;
     if ( !r ) { return; }
     $('#grade').textContent = r.grade;
@@ -135,9 +136,11 @@ const allowDns = host => async button => {
 };
 $('#broken').addEventListener('click', async () => {
     const box = $('#brokenList');
-    box.hidden = !box.hidden;
-    $('#broken').setAttribute('aria-expanded', String(!box.hidden));
-    if ( box.hidden ) { return; }
+    const detail = $('#detail');
+    detail.hidden = !detail.hidden;
+    $('#broken').setAttribute('aria-expanded', String(!detail.hidden));
+    if ( detail.hidden ) { return; }
+    showSiteReport();
     const list = document.createElement('ul');
     const hosts = Object.entries(page.hostnameDict || {});
     const log = await bg({ sluice: 'log', tabId: page.tabId }) || [];
@@ -225,6 +228,8 @@ $('#bypass').addEventListener('click', () => {
 });
 
 // --- lainnya ---
+chrome.storage.local.get('sluiceAdvanced', r => { $('#advanced').open = !!r.sluiceAdvanced; });
+$('#advanced').addEventListener('toggle', () => chrome.storage.local.set({ sluiceAdvanced: $('#advanced').open }));
 const open = target => ub('gotoURL', { details: { url: target, select: true, index: -1 } }).then(() => window.close());
 $('#zap').addEventListener('click', () => ub('launchElementPicker', { tabId: page.tabId, zap: true }).then(() => window.close()));
 $('#pick').addEventListener('click', () => ub('launchElementPicker', { tabId: page.tabId }).then(() => window.close()));
@@ -242,7 +247,7 @@ for ( const input of document.querySelectorAll('[data-switch]') ) {
         await reload();
     });
 }
-$('#settings').addEventListener('click', () => open('sluice.html'));
+$('#settings').addEventListener('click', () => open('dashboard.html#sluice.html'));
 $('#panel').addEventListener('click', () => open(url));
 
 showSite();

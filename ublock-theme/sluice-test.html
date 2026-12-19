@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leak test</title>
+<link rel="stylesheet" href="css/sluice.css">
+</head>
+<body>
+<main>
+<section>
+    <h2>What a site can see</h2>
+    <label><span><b>IPv4 address</b></span><span id="v4">Checking…</span></label>
+    <label><span><b>IPv6 address</b></span><span id="v6">Checking…</span></label>
+    <label><span><b>WebRTC</b><small>Public addresses a page can read without asking. Compare with the two above</small></span><span id="rtc">Checking…</span></label>
+    <label><span><b>DNS blocking</b><small>Whether this browser resolves names through Sluice</small></span><span id="dns">Checking…</span></label>
+    <button id="again">Run again</button>
+</section>
+<section>
+    <h2>Tests that need their own servers</h2>
+    <p><a href="https://ipleak.net/" target="_blank">ipleak.net</a></p>
+    <p><a href="https://browserleaks.com/webrtc" target="_blank">browserleaks.com/webrtc</a></p>
+    <p><a href="https://test-ipv6.com/" target="_blank">test-ipv6.com</a></p>
+    <p><a href="https://www.dnsleaktest.com/" target="_blank">dnsleaktest.com</a></p>
+    <p><a href="https://dnscheck.tools/" target="_blank">dnscheck.tools</a></p>
+    <p><a href="https://coveryourtracks.eff.org/" target="_blank">Cover Your Tracks (fingerprint)</a></p>
+</section>
+<p><small>Running this page asks Cloudflare for your address, the same as visiting any site</small></p>
+</main>
+<script src="js/sluice-test.js" type="module"></script>
+</body>
+</html>

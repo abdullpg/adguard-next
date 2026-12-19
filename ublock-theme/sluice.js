@@ -4,6 +4,8 @@ import { api, url } from './sluice-api.js';
 
 const $ = selector => document.querySelector(selector);
 $('#panel').href = url;
+// Di dalam dashboard, judul dan tabnya sudah ada.
+if ( window !== top ) { $('header').hidden = true; }
 
 const say = text => { $('#message').textContent = text; $('#message').hidden = text === ''; };
 const fail = error => say(error.message === '401'

@@ -91,45 +91,41 @@
   gap: 8px;
 }
 
-/* Tab iBlock. */
-.iblock-log__scroll {
-  overflow-x: auto;
+/* Tab iBlock memakai baris dan kepala tabel yang sama dengan DNS. */
+.iblock-log__rule {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.iblock-log {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.iblock-log__detail {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+  font-size: 14px;
 }
 
-.iblock-log th,
-.iblock-log td {
-  padding: 8px 12px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--outline-variant);
-}
-
-.iblock-log th {
-  font-size: 12px;
-  font-weight: 500;
+.iblock-log__detail dt {
   color: var(--on-surface-variant);
 }
 
-.iblock-log__mono,
-.iblock-log code {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 12px;
+.iblock-log__detail dd {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.iblock-log td span {
-  display: block;
-  font-size: 12px;
-  color: var(--on-surface-variant);
+/* Pemilih sumber log: satu kontrol bersegmen, bukan dua tombol lepas. */
+.query-source {
+  width: max-content;
+  gap: 0;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
 }
 
-.iblock-log__empty {
-  color: var(--on-surface-variant);
-  font-size: 13px;
+.query-source .tab {
+  min-width: 112px;
+  border-radius: 999px;
 }
