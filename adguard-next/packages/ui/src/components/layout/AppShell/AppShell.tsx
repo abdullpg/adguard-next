@@ -7,7 +7,6 @@ import './AppShell.css';
 
 type Props = {
   title: string;
-  crumbs?: string[];
   subtitle?: string;
   current: string;
   onNavigate: (id: string) => void;
@@ -43,7 +42,7 @@ export const AppShell = (props: Props) => {
   <div class="app">
     <NavigationDrawer current={props.current} onNavigate={props.onNavigate} collapsed={collapsed()} onToggle={toggle} />
     <div class="app__main">
-      <TopAppBar title={props.title} crumbs={props.crumbs} subtitle={props.subtitle} actions={props.actions} />
+      <TopAppBar title={props.title} subtitle={props.subtitle} actions={props.actions} />
       <main class="app__content">
         {props.banner}
         {props.children}

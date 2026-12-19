@@ -1,5 +1,5 @@
 import { For, Show, createResource, createSignal } from 'solid-js';
-import { Banner, Button, Card, ListItem } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Snackbar } from '@adguard/ui';
 import { api, type ConfigImpact } from '@adguard/api-client';
 import './config.css';
 
@@ -37,7 +37,7 @@ export const ConfigPage = () => {
   return (
     <div class="config">
       <Show when={message()}>
-        <Banner message={message()} />
+        <Snackbar message={message()} />
       </Show>
       <Show when={error()}>
         <Banner message={error()} />

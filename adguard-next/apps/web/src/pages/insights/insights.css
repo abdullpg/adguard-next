@@ -8,3 +8,9 @@
   font-size: 13px;
   color: var(--on-surface-variant);
 }
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}

@@ -1,6 +1,6 @@
 .query-row {
-  min-height: 48px;
-  padding: 8px 16px;
+  min-height: 52px;
+  padding: 10px 20px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 2px 12px;

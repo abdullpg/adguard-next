@@ -77,8 +77,8 @@ it('light theme uses the product palette', () => {
   expect(light).toMatchObject({
     primary: '#2456a6',
     'primary-container': '#d9e7ff',
-    surface: '#f7f8fc',
-    'surface-container': '#eef1f6',
+    surface: '#f8f9fa',
+    'surface-container': '#f0f1f4',
     'on-surface': '#191c20',
     'on-surface-variant': '#5f6368',
     success: '#217346',

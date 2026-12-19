@@ -145,3 +145,10 @@
   from { clip-path: inset(-4px 100% -4px 0); }
   to { clip-path: inset(-4px -4px -4px 0); }
 }
+
+.chart--single .chart__line.is-total { stroke: var(--error); }
+.chart--single .chart__area.is-total { fill: var(--error); }
+.chart--single .chart__dot.is-total,
+.chart--single .chart__key.is-total { background: var(--error); }
+.chart--single .chart__line.is-blocked,
+.chart--single .chart__dot.is-blocked { display: none; }

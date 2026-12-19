@@ -1,5 +1,5 @@
 import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
-import { Banner, Button, Card, ListItem, Switch, TextField } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Switch, TextField, Snackbar } from '@adguard/ui';
 import { api, type Client, type QueryLogItem } from '@adguard/api-client';
 import { BLOCK_REASON_SET } from '../query-log/model';
 import { ConfigApplyBar } from '../../app/ConfigApplyBar';
@@ -91,7 +91,7 @@ export const ClientsPage = () => {
         <Banner message={error()} />
       </Show>
       <Show when={notice()}>
-        <Banner message={notice()} />
+        <Snackbar message={notice()} />
       </Show>
 
       <Card title={`Configured clients · ${list().length}`} action={<Button variant="filled" icon="add" disabled={adding()} onClick={() => setAdding(true)}>Add client</Button>}>

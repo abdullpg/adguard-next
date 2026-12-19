@@ -50,3 +50,31 @@
   border-radius: 50%;
   background: var(--success, currentColor);
 }
+
+/* Grafik gelombang 2/3, lingkaran 1/3. */
+.dashboard__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+
+.dashboard__pair .donut {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dashboard__pair .donut__ring {
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  .dashboard__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Kartu gelombang setinggi kartu lingkaran di sebelahnya. */
+.dashboard__pair > .chart-card > * {
+  height: 100%;
+  box-sizing: border-box;
+}

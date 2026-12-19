@@ -1,8 +1,10 @@
-import { createSignal } from 'solid-js';
+import { For, createMemo, createSignal } from 'solid-js';
 import { Show } from 'solid-js';
-import { Banner, Button, Card, ListItem, Skeleton, StaleNote, StatusPill, Switch, TextField } from '@adguard/ui';
+import { Button, Card, Chip, IconButton, ListItem, Skeleton, StaleNote, StatusPill, Switch, TextField, Snackbar } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
+import { WarpAdvanced } from './WarpAdvanced';
+import './warp.css';
 
 /** Status dan kontrol WARP. Dipakai di halaman WARP dan di Settings supaya hanya ada satu implementasi. */
 export const WarpPanel = () => {
@@ -10,6 +12,64 @@ export const WarpPanel = () => {
   const [warp, { refetch: refetchWarp, mutate: setWarp, staleSince }] = createPolledResource(() => api.warpStatus(), 5000);
   const [warpBusy, setWarpBusy] = createSignal(false);
   const [warpNote, setWarpNote] = createSignal('');
+
+  // Split tunnel: hostname yang dikecualikan dari WARP.
+  const [splitHosts, { refetch: refetchSplit, mutate: setSplitHosts }] = createPolledResource(() => api.warpSplitHosts(), 10000);
+  const [splitBusy, setSplitBusy] = createSignal(false);
+  const [splitNote, setSplitNote] = createSignal('');
+  const [newHost, setNewHost] = createSignal('');
+
+  const addHost = async (host = newHost().trim()) => {
+    if (!host) return;
+    setSplitBusy(true);
+    setSplitNote('');
+    try {
+      setSplitHosts(await api.warpSplitHostAdd(host));
+      if (host === newHost().trim()) setNewHost('');
+    } catch {
+      setSplitNote('Could not add the host. Check that WARP is in consumer mode and the domain is valid.');
+    } finally {
+      setSplitBusy(false);
+      void refetchSplit();
+    }
+  };
+
+  const removeHost = async (host: string) => {
+    setSplitBusy(true);
+    setSplitNote('');
+    try {
+      setSplitHosts(await api.warpSplitHostRemove(host));
+    } catch {
+      setSplitNote(`Could not remove ${host}.`);
+    } finally {
+      setSplitBusy(false);
+      void refetchSplit();
+    }
+  };
+
+  // Preset Tokopedia: 3 domain sekaligus.
+  const TOKOPEDIA = ['tokopedia.com', '*.tokopedia.com', 'tokopedia.net'] as const;
+  const addTokopedia = async () => {
+    for (const h of TOKOPEDIA) {
+      await addHost(h);
+    }
+  };
+  const tokopediaActive = createMemo(() => {
+    const hosts = splitHosts()?.hosts ?? [];
+    return TOKOPEDIA.every((h) => hosts.includes(h));
+  });
+
+  // Preset YouTube: domain + CDN video streaming.
+  const YOUTUBE = ['youtube.com', '*.youtube.com', 'googlevideo.com', '*.googlevideo.com'] as const;
+  const addYoutube = async () => {
+    for (const h of YOUTUBE) {
+      await addHost(h);
+    }
+  };
+  const youtubeActive = createMemo(() => {
+    const hosts = splitHosts()?.hosts ?? [];
+    return YOUTUBE.every((h) => hosts.includes(h));
+  });
 
   const pauseWarp = async (minutes: number) => {
     setWarpBusy(true);
@@ -25,7 +85,7 @@ export const WarpPanel = () => {
   };
 
   const pausedUntilText = (ms: number) =>
-    new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const setAutoWarp = async (on: boolean) => {
     setWarpBusy(true);
@@ -168,9 +228,85 @@ export const WarpPanel = () => {
               )}
             </Show>
             <Show when={warpNote()}>
-              <Banner message={warpNote()} />
+              <Snackbar message={warpNote()} />
             </Show>
           </Card>
+
+      <Card title="Split Tunnel">
+        <p class="split-desc">
+          These hosts bypass WARP and go out directly. Requires consumer WARP, not Zero Trust.
+        </p>
+
+        <div class="split-presets">
+          <span class="split-presets__label">Preset</span>
+          <Chip
+            selected={tokopediaActive()}
+            disabled={splitBusy()}
+            onClick={tokopediaActive() ? undefined : addTokopedia}
+          >
+            Tokopedia
+          </Chip>
+          <Chip
+            selected={youtubeActive()}
+            disabled={splitBusy()}
+            onClick={youtubeActive() ? undefined : addYoutube}
+          >
+            YouTube
+          </Chip>
+        </div>
+
+        <Show when={splitHosts()} fallback={<Skeleton label="Split tunnel hosts" lines={1} />}>
+          {(sh) => (
+            <Show
+              when={sh().hosts.length > 0}
+              fallback={<p class="split-empty">None. All traffic goes through WARP.</p>}
+            >
+              <div class="split-hosts">
+                <For each={sh().hosts}>
+                  {(host) => (
+                    <span class="split-host">
+                      <span class="split-host__label">{host}</span>
+                      <IconButton
+                        icon="close"
+                        label={`Remove ${host}`}
+                        disabled={splitBusy()}
+                        onClick={() => removeHost(host)}
+                      />
+                    </span>
+                  )}
+                </For>
+              </div>
+            </Show>
+          )}
+        </Show>
+
+        <div class="split-add">
+          <TextField
+            id="split-host-input"
+            label="Add host"
+            leadingIcon="language"
+            placeholder="example.com or *.example.com"
+            value={newHost()}
+            onInput={(e) => setNewHost(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void addHost()}
+            disabled={splitBusy()}
+          />
+          <Button
+            variant="filled"
+            loading={splitBusy()}
+            disabled={splitBusy() || !newHost().trim()}
+            onClick={() => addHost()}
+          >
+            Add
+          </Button>
+        </div>
+
+        <Show when={splitNote()}>
+          <Snackbar message={splitNote()} />
+        </Show>
+      </Card>
+
+      <WarpAdvanced />
 
     </>
   );

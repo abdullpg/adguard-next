@@ -63,10 +63,8 @@
   gap: 12px;
   width: 80px;
   padding: 12px 0;
-  background: var(--surface);
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  background: var(--surface-container-low);
+  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -77,58 +75,6 @@
 }
 
 /* Drawer */
-.nav-drawer {
-  flex-direction: column;
-  gap: 4px;
-  width: 256px;
-  padding: 16px 12px;
-  background: var(--surface-container-low);
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.nav-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px 16px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--on-surface);
-}
-
-.nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nav-drawer .nav-item {
-  height: 56px;
-  justify-content: flex-start;
-  padding: 0 16px;
-  border-radius: var(--radius-pill);
-  font-size: 14px;
-  letter-spacing: 0.1px;
-}
-
-.nav-drawer .nav-item:hover {
-  background: var(--surface-container-high);
-}
-
-.nav-drawer .nav-item[aria-current='page'] {
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-
-.nav-drawer .nav-item__pill {
-  display: none;
-}
-
 @media (min-width: 600px) {
   .nav-bar {
     display: none;
@@ -136,6 +82,19 @@
   .nav-rail {
     display: flex;
   }
+}
+
+.nav-drawer {
+  flex-direction: column;
+  flex: none;
+  width: 224px;
+  height: 100%;
+  padding: 0 8px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--surface-container-low);
+  border-right: 1px solid var(--outline-variant);
 }
 
 @media (min-width: 1024px) {
@@ -147,129 +106,89 @@
   }
 }
 
-/* Judul topik di drawer. Hanya dekoratif untuk pembaca layar, tetap terlihat untuk orang awas. */
-.nav-group + .nav-group {
-  margin-top: 12px;
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 52px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0;
 }
 
 .nav-group__title {
-  margin: 8px 16px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin: 0;
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
   color: var(--on-surface-variant);
 }
 
-/* Drawer: kolom ikon polos. Satu indikator aktif meluncur antar item. */
-.nav-drawer {
-  position: sticky;
-  gap: 2px;
-  background: transparent;
-  padding: 12px;
-  transition: width var(--motion-base) var(--motion-ease);
-}
-
-.nav-indicator {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  top: 0;
-  height: 0;
-  border-radius: var(--radius-lg);
-  background: var(--primary-container);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.nav-indicator.is-ready {
-  opacity: 1;
-  transition:
-    transform var(--motion-base) var(--motion-ease),
-    height var(--motion-base) var(--motion-ease),
-    opacity var(--motion-fast) var(--motion-ease);
-}
-
 .nav-drawer .nav-item {
-  position: relative;
-  z-index: 1;
-  height: 44px;
-  padding: 0 12px;
-  gap: 0;
-  border-radius: var(--radius-lg);
-  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+  flex: none;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  font-size: 13px;
 }
 
-.nav-drawer .nav-item:hover:not([aria-current='page']) {
-  background: color-mix(in srgb, var(--on-surface) 6%, transparent);
+.nav-drawer .nav-item:hover {
+  background: var(--surface-container-high);
   color: var(--on-surface);
 }
 
 .nav-drawer .nav-item[aria-current='page'] {
-  background: transparent;
+  background: var(--primary-container);
   color: var(--on-primary-container);
-  font-weight: 600;
 }
 
 .nav-drawer .nav-item__pill {
   display: grid;
-  width: 24px;
-  height: 24px;
-  margin-right: 12px;
-  border-radius: 0;
+  width: 20px;
+  height: 20px;
+  flex: none;
   background: none;
-  transition: transform var(--motion-fast) var(--motion-ease);
-}
-
-.nav-drawer .nav-item:hover .nav-item__pill {
-  background: none;
-  transform: scale(1.1);
 }
 
 .nav-drawer .nav-item__label {
   white-space: nowrap;
-  transition: opacity var(--motion-fast) var(--motion-ease);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nav-brand {
-  min-height: 48px;
-  padding: 0 0 0 12px;
-  margin-bottom: 4px;
+.nav-toggle {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
 }
 
-.nav-brand__name {
-  flex: 1;
-  white-space: nowrap;
+.nav-drawer .nav-toggle {
+  background: var(--surface-container-low);
 }
 
-.nav-group + .nav-group {
-  margin-top: 6px;
-}
-
-.nav-drawer .nav-group__title {
-  margin: 10px 12px 4px;
-  font-size: 11px;
-  transition: opacity var(--motion-fast) var(--motion-ease);
-}
-
-/* Diminimalkan: kolom ikon 72px, jarak rapat. */
+/* Diciutkan: ikon saja; nama halaman ada di tooltip bawaan (title). */
 .nav-drawer.is-collapsed {
-  width: 72px;
-  min-width: 0;
-  flex: none;
-  overflow-x: hidden;
-  padding: 12px 8px;
+  width: 56px;
 }
 
-.nav-drawer.is-collapsed .nav-indicator {
-  left: 8px;
-  right: 8px;
+.nav-drawer.is-collapsed .nav-brand {
+  justify-content: center;
+  padding: 0;
 }
-
 
 .nav-drawer.is-collapsed .nav-brand__name,
-.nav-drawer.is-collapsed .nav-brand > .material-symbols-rounded:first-child,
 .nav-drawer.is-collapsed .nav-item__label {
   display: none;
 }
@@ -279,77 +198,33 @@
   padding: 0;
 }
 
-.nav-drawer.is-collapsed .nav-item__pill {
-  margin-right: 0;
-}
-
-
-.nav-rail {
-  background: transparent;
-}
-
-.nav-bar .nav-item__pill {
-  color: inherit;
-}
-
-/* Tinggi tetap di kedua mode, supaya item tidak bergeser vertikal saat sidebar dibuka atau ditutup. */
-.nav-drawer .nav-brand {
-  height: 56px;
-  min-height: 56px;
-  box-sizing: border-box;
-}
-
-.nav-drawer .nav-brand .icon-btn {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
-
-/* Diminimalkan: tombol buka selebar kolom, dengan latar tonal agar mudah ditemukan. */
-.nav-drawer.is-collapsed .nav-brand {
-  padding: 0;
-  justify-content: center;
-}
-
-.nav-drawer.is-collapsed .nav-brand .icon-btn {
-  width: 56px;
-  height: 44px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-high);
-  color: var(--on-surface);
-}
-
-.nav-drawer.is-collapsed .nav-brand .icon-btn:hover {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
-
-/* Judul grup tetap menempati tinggi yang sama saat diminimalkan: teks memudar, garis tipis menggantikan. */
-.nav-drawer .nav-group__title {
-  height: 24px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: flex-end;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
 .nav-drawer.is-collapsed .nav-group__title {
-  margin: 10px 12px 4px;
+  height: 0;
+  padding: 0;
+  margin: 8px 8px 6px;
+  overflow: hidden;
+  border-top: 1px solid var(--outline-variant);
+}
+
+/* Rail (600–1023): di kiri, ikon di atas label pendek. */
+.nav-rail {
+  order: -1;
+  flex: none;
+  gap: 4px;
+  overflow-x: hidden;
+  border-right: 1px solid var(--outline-variant);
+}
+
+.nav-rail .nav-item {
+  flex: none;
+  flex-direction: column;
+  padding: 2px 4px;
   font-size: 11px;
-  width: 0;
-  min-width: 100%;
-  max-width: 100%;
-  color: transparent;
-  border-bottom: 1px solid var(--outline-variant, var(--surface-container-high));
-  height: 24px;
+  line-height: 14px;
+  text-align: center;
 }
 
-/* Sidebar: rona tipis dari atas, indikator aktif dengan gradasi halus. */
-.nav-drawer {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, transparent), transparent 45%);
-}
-
-.nav-indicator {
-  background: linear-gradient(90deg, var(--primary-container), color-mix(in srgb, var(--primary-container) 65%, var(--surface-container)));
+.nav-rail .nav-item__pill {
+  width: 48px;
+  height: 28px;
 }

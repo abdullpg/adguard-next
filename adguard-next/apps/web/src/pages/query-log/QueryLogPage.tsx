@@ -1,13 +1,14 @@
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from 'solid-js';
 import type { QueryLogItem } from '@adguard/api-client';
 import { QueryDetail } from './components/QueryDetail';
-import { Banner, Button, Card, Checkbox, Dialog, ListItem, Popover } from '@adguard/ui';
+import { Banner, Button, Card, Checkbox, Dialog, ListItem, Popover, Snackbar } from '@adguard/ui';
 import { COLUMNS, gridTemplate, loadHidden, saveHidden, type ColId } from './columns';
 import { api } from '@adguard/api-client';
 import { QueryFilters, type StatusFilter } from './components/QueryFilters';
 import { QueryRow } from './components/QueryRow';
 import { toRow } from './model';
 import { navigate, routeParams } from '../../app/router';
+import { openSettings } from '../../app/settingsDialog';
 import { windowLabel } from '../../app/timeWindow';
 import './query-log.css';
 
@@ -31,6 +32,19 @@ export const QueryLogPage = () => {
       return api.queryLog({ limit: 200, older_than: w ? new Date(w.to).toISOString() : undefined });
     },
   );
+  // Grafik memakai statistik yang disimpan lebih lama daripada query log, jadi jendela lama bisa kosong.
+  const [logConfig] = createResource(() => api.queryLogConfig());
+  const expired = () => {
+    const w = span();
+    const keep = logConfig()?.interval;
+
+    return !!w && !!keep && w.to < Date.now() - keep;
+  };
+  const keptFor = () => {
+    const hours = Math.round((logConfig()?.interval ?? 0) / 3600000);
+
+    return hours > 48 ? `${Math.round(hours / 24)} days` : `${hours} hours`;
+  };
   const [hidden, setHidden] = createSignal<ColId[]>(loadHidden());
   const toggleColumn = (id: ColId, show: boolean) => {
     const next = show ? hidden().filter((c) => c !== id) : [...hidden(), id];
@@ -62,6 +76,7 @@ export const QueryLogPage = () => {
         setLiveItems((prev) => [item, ...prev].slice(0, 200));
         setNewIds((prev) => new Set(prev).add(toRow(item).id));
       });
+      es.onopen = () => setStreamState('live');
       es.onerror = () => setStreamState('reconnecting');
       onCleanup(() => es.close());
     }),
@@ -83,21 +98,8 @@ export const QueryLogPage = () => {
 
   return (
     <div class="query-log">
+      <div class="query-log__bar">
       <QueryFilters onSearch={setSearch} status={status()} onStatus={setStatus} />
-
-      <Show when={span()}>
-        {(w) => (
-          <Banner
-            message={`Showing queries from ${windowLabel(w(), new Date(w().to).getTime() - w().from > 3600_000 ? 'days' : 'hours')}. The log holds at most 200 entries per request, so very busy periods may be cut off.`}
-            action={{ label: 'Show all', onClick: () => navigate('query-log') }}
-          />
-        )}
-      </Show>
-
-      <Show when={log.error}>
-        <Banner message="Could not load the query log." action={{ label: 'Retry', onClick: () => void refetch() }} />
-      </Show>
-
       <div class="query-log__toolbar">
         <Popover label="Choose columns" trigger={<>Columns</>}>
           <For each={COLUMNS}>
@@ -112,9 +114,23 @@ export const QueryLogPage = () => {
         <span>{streamState() === 'live' ? 'Live' : streamState() === 'reconnecting' ? 'Reconnecting…' : 'Paused'}</span>
         <Button variant="text" onClick={() => setLive(!live())}>{live() ? 'Pause' : 'Resume'}</Button>
       </div>
+      </div>
+
+      <Show when={span()}>
+        {(w) => (
+          <Banner
+            message={`Showing queries from ${windowLabel(w(), new Date(w().to).getTime() - w().from > 3600_000 ? 'days' : 'hours')}. The log holds at most 200 entries per request, so very busy periods may be cut off.`}
+            action={{ label: 'Show all', onClick: () => navigate('query-log') }}
+          />
+        )}
+      </Show>
+
+      <Show when={log.error}>
+        <Banner message="Could not load the query log." action={{ label: 'Retry', onClick: () => void refetch() }} />
+      </Show>
 
       <Show when={notice()}>
-        <span class="query-log__notice" role="status">{notice()}</span>
+        <Snackbar message={notice()} />
       </Show>
 
       <Dialog open={selectedId() !== null} onClose={() => setSelectedId(null)} title={selectedRow()?.domain ?? 'Query details'} size="lg">
@@ -149,8 +165,22 @@ export const QueryLogPage = () => {
             when={rows().length > 0}
             fallback={
               <ListItem
-                headline="No matching DNS queries"
-                supporting="Adjust search parameters or clear the active filters."
+                headline={expired() ? 'This period is no longer in the query log' : 'No matching DNS queries'}
+                supporting={
+                  expired()
+                    ? `The query log keeps ${keptFor()}. The chart still counts older queries from statistics, but their details are gone.`
+                    : 'Adjust search parameters or clear the active filters.'
+                }
+                trailing={
+                  <Show when={span()}>
+                    <div class="query-log__empty-actions">
+                      <Show when={expired()}>
+                        <Button variant="text" onClick={openSettings}>Keep logs longer</Button>
+                      </Show>
+                      <Button variant="tonal" onClick={() => navigate('query-log')}>Show all</Button>
+                    </div>
+                  </Show>
+                }
               />
             }
           >

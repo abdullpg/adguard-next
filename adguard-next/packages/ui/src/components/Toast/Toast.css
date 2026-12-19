@@ -23,3 +23,17 @@
     transform: translate(-50%, 16px);
   }
 }
+
+.toast {
+  background: var(--on-surface);
+  color: var(--surface);
+}
+
+/* Netralkan gaya bawaan popover supaya posisinya tetap di bawah tengah. */
+.toast--snackbar[popover] {
+  inset: auto auto 24px 50%;
+  margin: 0;
+  border: 0;
+  max-width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}

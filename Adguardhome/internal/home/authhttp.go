@@ -318,6 +318,8 @@ func isPublicResource(p string) (ok bool) {
 
 	paths := []string{
 		"/control/login",
+		// Ekstensi iBlock: tanpa sesi, dijaga token dan hanya dari mesin ini.
+		iblockReportPath,
 		"/apple/doh.mobileconfig",
 		"/apple/dot.mobileconfig",
 		"/control/install/get_addresses",

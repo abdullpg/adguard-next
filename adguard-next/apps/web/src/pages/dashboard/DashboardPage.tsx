@@ -9,6 +9,8 @@ import { ProtectionCard } from './components/ProtectionCard';
 import { ProtectionModules } from './components/ProtectionModules';
 import { StatCards, type StatItem } from './components/StatCards';
 import { QueriesChart } from './components/QueriesChart';
+import { Donut } from './components/Donut';
+import { useBrowserStats } from '../iblock/useBrowserStats';
 import './dashboard.css';
 
 const PAUSE_MS = 30 * 60 * 1000;
@@ -17,6 +19,7 @@ export const DashboardPage = () => {
   const [status, { refetch: refetchStatus }] = createPolledResource(() => api.status(), 5000);
   const [stats, { refetch: refetchStats }] = createPolledResource(() => api.stats(), 5000);
 
+  const browser = useBrowserStats();
   const { tick, live } = useStream();
   // Angka kartu: stream bila tersambung, kalau tidak data polling.
   const liveTick = () => (live() ? tick() : undefined);
@@ -43,19 +46,21 @@ export const DashboardPage = () => {
   return (
     <div class="dashboard">
       <Show when={!error()} fallback={<Banner message={`Could not load dashboard data: ${(error() instanceof Error ? (error() as Error).message : String(error()))}`} action={{ label: 'Retry', onClick: refresh }} />}>
-        <Show when={status()}>
-          {(s) => (
-            <ProtectionCard
-              enabled={liveTick()?.protection_enabled ?? s().protection_enabled}
-              pausedMs={liveTick()?.protection_disabled_ms ?? s().protection_disabled_duration}
-              onPause={() => setProtection(false)}
-              onResume={() => setProtection(true)}
-              updatedAt={(liveTick()?.protection_enabled ?? s().protection_enabled) ? 'Protection active' : `Paused, ${Math.round((liveTick()?.protection_disabled_ms ?? s().protection_disabled_duration) / 60000)} min left`}
-            />
-          )}
-        </Show>
-
-        <ProtectionModules />
+        <ProtectionModules
+          action={
+            <Show when={status()}>
+              {(s) => (
+                <ProtectionCard
+                  enabled={liveTick()?.protection_enabled ?? s().protection_enabled}
+                  pausedMs={liveTick()?.protection_disabled_ms ?? s().protection_disabled_duration}
+                  onPause={() => setProtection(false)}
+                  onResume={() => setProtection(true)}
+                  updatedAt={(liveTick()?.protection_enabled ?? s().protection_enabled) ? 'Protection active' : `Paused, ${Math.round((liveTick()?.protection_disabled_ms ?? s().protection_disabled_duration) / 60000)} min left`}
+                />
+              )}
+            </Show>
+          }
+        />
 
         <Show when={stats()}>
           {(s) => {
@@ -75,14 +80,45 @@ export const DashboardPage = () => {
             return (
               <>
                 <StatCards items={items()} />
-                <QueriesChart
-                  total={s().dns_queries}
-                  blocked={s().blocked_filtering}
-                  unit={s().time_units}
-                  updatedAt={updatedAt()}
-                  onDrill={(w) => navigate('query-log', { from: w.from, to: w.to })}
-                  average={`Total: ${formatNumber(s().dns_queries.reduce((a, b) => a + b, 0))}`}
-                />
+                <div class="dashboard__pair">
+                  <QueriesChart
+                    title={`DNS, ${s().dns_queries.length} ${s().time_units}`}
+                    total={s().dns_queries}
+                    blocked={s().blocked_filtering}
+                    unit={s().time_units}
+                    updatedAt={updatedAt()}
+                    onDrill={(w) => navigate('query-log', { from: w.from, to: w.to })}
+                    average={`Total: ${formatNumber(s().dns_queries.reduce((a, b) => a + b, 0))}`}
+                  />
+                  <Donut
+                    title="DNS answers"
+                    center={blockRate(totals()?.blocked ?? s().num_blocked_filtering, totals()?.queries ?? s().num_dns_queries)}
+                    caption="blocked"
+                    slices={[
+                      { label: 'Allowed', value: Math.max(0, (totals()?.queries ?? s().num_dns_queries) - (totals()?.blocked ?? s().num_blocked_filtering)), color: 'var(--primary)' },
+                      { label: 'Blocked', value: totals()?.blocked ?? s().num_blocked_filtering, color: 'var(--error)' },
+                    ]}
+                  />
+                </div>
+                <div class="dashboard__pair">
+                  <QueriesChart
+                    title="iBlock, 24 hours"
+                    single="Blocked in this browser"
+                    total={browser.hourly()}
+                    blocked={[]}
+                    unit="hours"
+                    average={`Since install: ${formatNumber(browser.blocked())}`}
+                  />
+                  <Donut
+                    title="iBlock top domains"
+                    center={formatNumber(browser.blocked())}
+                    caption="blocked"
+                    slices={[
+                      ...browser.top().slice(0, 3).map(([label, value], i) => ({ label, value, color: ['var(--error)', 'var(--primary)', 'var(--on-surface-variant)'][i] })),
+                      { label: 'Other', value: Math.max(0, browser.blocked() - browser.top().slice(0, 3).reduce((a, [, n]) => a + n, 0)), color: 'var(--outline-variant)' },
+                    ]}
+                  />
+                </div>
                 <div class="dashboard__more">
                   <span class="dashboard__live" data-live={live()}>{live() ? 'Live, updated every second' : 'Updated every 5 seconds'}</span>
                   <Button variant="text" icon="bar_chart" onClick={() => navigate('statistics')}>

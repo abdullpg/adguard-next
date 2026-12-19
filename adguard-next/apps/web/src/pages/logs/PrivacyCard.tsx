@@ -1,5 +1,5 @@
 import { For, Show, createSignal } from 'solid-js';
-import { Banner, Button, Card, ListItem, Switch, Skeleton } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Switch, Skeleton, Snackbar } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { ConfirmDialog } from '../../app/ConfirmDialog';
 import { createPolledResource } from '../../app/poll';
@@ -51,7 +51,7 @@ export const PrivacyCard = () => {
   return (
     <>
       <Show when={note()}>
-        <Banner message={note()} />
+        <Snackbar message={note()} />
       </Show>
       <Show when={error()}>
         <Banner message={error()} />

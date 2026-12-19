@@ -1,7 +1,7 @@
 import { For, Match, Show, Switch, createComputed, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import type { Component } from 'solid-js';
-import { AppShell, Banner, DESTINATIONS, Dialog, Icon, IconButton, StatusPill, breadcrumb, findDestination } from '@adguard/ui';
+import { AppShell, Banner, DESTINATIONS, Dialog, Icon, IconButton, StatusPill, findDestination } from '@adguard/ui';
 import { api, resetRequestScope, unscoped } from '@adguard/api-client';
 import { lazyPage } from './lazyPage';
 import { currentRoute, navigate, setRouteOrder } from './router';
@@ -28,6 +28,8 @@ const ProfilesPage = lazyPage(() => import('../pages/profiles/ProfilesPage').the
 const EncryptionPage = lazyPage(() => import('../pages/encryption/EncryptionPage').then((m) => m.EncryptionPage), 'encryption page');
 const BlockedServicesPage = lazyPage(() => import('../pages/blocked/BlockedServicesPage').then((m) => m.BlockedServicesPage), 'blockedservices page');
 const WarpPage = lazyPage(() => import('../pages/warp/WarpPage').then((m) => m.WarpPage), 'warp page');
+const PrivacyPage = lazyPage(() => import('../pages/privacy/PrivacyPage').then((m) => m.PrivacyPage), 'privacy page');
+const IblockPage = lazyPage(() => import('../pages/iblock/IblockPage').then((m) => m.IblockPage), 'iblock page');
 const DhcpPage = lazyPage(() => import('../pages/dhcp/DhcpPage').then((m) => m.DhcpPage), 'dhcp page');
 const TopPage = lazyPage(() => import('../pages/top/TopPage').then((m) => m.TopPage), 'top page');
 const TrafficPage = lazyPage(() => import('../pages/traffic/TrafficPage').then((m) => m.TrafficPage), 'traffic page');
@@ -45,6 +47,8 @@ const PAGES: Record<string, Component> = {
   encryption: EncryptionPage,
   blocked: BlockedServicesPage,
   dhcp: DhcpPage,
+  iblock: IblockPage,
+  privacy: PrivacyPage,
   warp: WarpPage,
   top: TopPage,
   traffic: TrafficPage,
@@ -167,7 +171,6 @@ export const App = () => {
       <Match when={session.signedIn()}>
         <AppShell
           title={titleFor(currentRoute())}
-          crumbs={breadcrumb(currentRoute())}
           subtitle={findDestination(currentRoute())?.hint}
           current={currentRoute()}
           onNavigate={navigate}

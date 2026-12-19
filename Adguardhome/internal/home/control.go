@@ -219,9 +219,29 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodPost, "/control/warp/pause", web.handleWarpPause)
 	web.httpReg.Register(http.MethodPut, "/control/warp/auto", web.handleWarpAuto)
 	web.httpReg.Register(http.MethodPost, "/control/warp/rotate", web.handleWarpRotate)
+	web.httpReg.Register(http.MethodGet, "/control/warp/split/hosts", web.handleWarpSplitHosts)
+	web.httpReg.Register(http.MethodPost, "/control/warp/split/hosts/add", web.handleWarpSplitHostAdd)
+	web.httpReg.Register(http.MethodPost, "/control/warp/split/hosts/remove", web.handleWarpSplitHostRemove)
+	web.httpReg.Register(http.MethodGet, "/control/warp/split/ips", web.handleWarpSplitIPs)
+	web.httpReg.Register(http.MethodPost, "/control/warp/split/ips/add", web.handleWarpSplitIPChange("add"))
+	web.httpReg.Register(http.MethodPost, "/control/warp/split/ips/remove", web.handleWarpSplitIPChange("remove"))
+	web.httpReg.Register(http.MethodGet, "/control/warp/tunnel", web.handleWarpTunnel)
+	web.httpReg.Register(http.MethodPut, "/control/warp/tunnel/set", web.handleWarpTunnelSet)
+	web.httpReg.Register(http.MethodGet, "/control/snowflake/status", web.handleSnowflakeStatus)
+	web.httpReg.Register(http.MethodPut, "/control/snowflake/config", web.handleSnowflakeSet)
+	web.httpReg.Register(http.MethodGet, "/control/privacy/system", web.handlePrivacySystem)
+	web.httpReg.Register(http.MethodGet, "/control/iblock/extension.zip", web.handleIblockDownload)
+	web.httpReg.Register(http.MethodPost, iblockReportPath, web.handleIblockReport)
+	web.httpReg.Register(http.MethodGet, "/control/iblock/stats", web.handleIblockStats)
+	web.httpReg.Register(http.MethodPost, "/control/iblock/clear", web.handleIblockClear)
 
 	// Auto-connect: WARP tersambung saat Sluice start dan disambung ulang bila putus.
 	warpAuto.start(web.conf.workDir, web.logger)
+
+	// Split tunnel IP pinner: resolve hostname dan pin IP ke tunnel ip list.
+	splitIPPinner.start(web.conf.workDir)
+	snowflake.start(web.conf.workDir, web.logger)
+	iblock.load(web.conf.workDir)
 
 	// Trafik: sampler berjalan sejak start, jadi riwayat sudah ada saat UI dibuka.
 	trafficStats.start(web.conf.workDir)
@@ -286,12 +306,28 @@ type webMw struct {
 	ensureMw aghhttp.WrapFunc
 }
 
+// gzipExceptStreams compresses the responses of h, except for server-sent event
+// streams.  gziphandler holds a response back until it has enough bytes to
+// compress and ignores Flush until then, so a stream would never reach the
+// browser.
+func gzipExceptStreams(h http.Handler) (wrapped http.Handler) {
+	gz := gziphandler.GzipHandler(h)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/stream") {
+			h.ServeHTTP(w, r)
+		} else {
+			gz.ServeHTTP(w, r)
+		}
+	})
+}
+
 // set sets the middleware functions used to build handler chains.
 func (mw *webMw) set(web *webAPI) {
 	mw.postInstallMw = web.postInstallHandler
 
 	mw.ensureMw = func(method string, h http.HandlerFunc) (wrapped http.Handler) {
-		return web.postInstallHandler(gziphandler.GzipHandler(web.ensure(method, h)))
+		return web.postInstallHandler(gzipExceptStreams(web.ensure(method, h)))
 	}
 }
 

@@ -1,5 +1,5 @@
 import { Show, createEffect, createMemo, createResource, createSignal, on } from 'solid-js';
-import { Banner, Button, Card, ListItem, Switch, TextField, Skeleton } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Switch, TextField, Skeleton, Snackbar } from '@adguard/ui';
 import { api, type TlsConfig } from '@adguard/api-client';
 import { ConfigApplyBar } from '../../app/ConfigApplyBar';
 import { diffFields } from '../../app/configApply';
@@ -220,7 +220,7 @@ export const EncryptionPage = () => {
       </Show>
 
       <Show when={message()}>
-        <Banner message={message()} />
+        <Snackbar message={message()} />
       </Show>
       <Show when={error()}>
         <Banner message={error()} />

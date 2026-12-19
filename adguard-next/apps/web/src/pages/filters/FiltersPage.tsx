@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createResource, createSignal } from 'solid-js';
-import { Banner, Button, Card, Tabs, type TabItem } from '@adguard/ui';
+import { Banner, Button, Card, Tabs, type TabItem, Snackbar } from '@adguard/ui';
 import { api, type Filter } from '@adguard/api-client';
 import { BlocklistRow } from './components/BlocklistRow';
 import { AddBlocklistForm } from './components/AddBlocklistForm';
@@ -88,7 +88,7 @@ export const FiltersPage = () => {
         <Banner message={error()} />
       </Show>
       <Show when={message()}>
-        <Banner message={message()} />
+        <Snackbar message={message()} />
       </Show>
 
       <Tabs items={TABS} value={tab()} onChange={(t) => { setTab(t); setAdding(false); }} label="Filter sections" />

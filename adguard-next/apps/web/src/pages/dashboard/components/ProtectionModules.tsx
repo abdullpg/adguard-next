@@ -3,6 +3,7 @@ import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../../app/poll';
 import { navigate } from '../../../app/router';
 import { openSettings } from '../../../app/settingsDialog';
+import type { JSX } from 'solid-js';
 import './ProtectionModules.css';
 
 type Module = {
@@ -20,7 +21,7 @@ const open = (page: string) => (page === 'settings' ? openSettings() : navigate(
  * feature's own page already shows. Nothing here is a second source of
  * truth: every switch still lives on its own page, this is only a shortcut.
  */
-export const ProtectionModules = () => {
+export const ProtectionModules = (props: { action?: JSX.Element }) => {
   const [filtering] = createPolledResource(() => api.filteringStatus(), 15000);
   const [safeBrowsing] = createPolledResource(() => api.safeBrowsingStatus(), 15000);
   const [parental] = createPolledResource(() => api.parentalStatus(), 15000);
@@ -41,7 +42,7 @@ export const ProtectionModules = () => {
   ];
 
   return (
-    <Card title="Protection modules">
+    <Card title="Protection" action={props.action}>
       <div class="protection-modules">
         {modules().map((m) => (
           <button type="button" class="protection-modules__tile" onClick={() => open(m.page)}>

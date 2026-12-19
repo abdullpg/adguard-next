@@ -6,7 +6,7 @@ const retentionOptions = [
   { value: '7d', label: '7 days' },
   { value: '30d', label: '30 days' },
 ];
-import { Banner, Button, Card, Select, Switch } from '@adguard/ui';
+import { Banner, Button, Card, Select, Switch, Snackbar } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { ClearLogConfirm } from './components/ClearLogConfirm';
 import './logs.css';
@@ -20,6 +20,7 @@ export const LogsPage = () => {
   const [stats, { refetch: refetchStats }] = createResource(() => api.statsConfig());
 
   const [logOn, setLogOn] = createSignal(true);
+  const [anonymize, setAnonymize] = createSignal(false);
   const [statsOn, setStatsOn] = createSignal(true);
   const [logRetention, setLogRetention] = createSignal('24h');
   const [statsRetention, setStatsRetention] = createSignal('7d');
@@ -31,6 +32,7 @@ export const LogsPage = () => {
     if (c) {
       setLogOn(c.enabled);
       setLogRetention(toHours(c.interval));
+      setAnonymize(c.anonymize_client_ip);
     }
   });
 
@@ -42,13 +44,15 @@ export const LogsPage = () => {
     }
   });
 
-  const saveQueryLog = async (patch: { enabled?: boolean; retention?: string }) => {
+  const saveQueryLog = async (patch: { enabled?: boolean; retention?: string; anonymize?: boolean }) => {
     const current = qlog();
     if (!current) return;
+    setMessage('');
     const next = {
       ...current,
       enabled: patch.enabled ?? logOn(),
       interval: HOURS[patch.retention ?? logRetention()] * 3600000,
+      anonymize_client_ip: patch.anonymize ?? anonymize(),
     };
     try {
       await api.queryLogConfigUpdate(next);
@@ -63,6 +67,7 @@ export const LogsPage = () => {
   const saveStats = async (patch: { enabled?: boolean; retention?: string }) => {
     const current = stats();
     if (!current) return;
+    setMessage('');
     const next = {
       enabled: patch.enabled ?? statsOn(),
       interval: HOURS[patch.retention ?? statsRetention()] * 3600000,
@@ -112,6 +117,14 @@ export const LogsPage = () => {
             void saveQueryLog({ retention: v });
           }}
         />
+        <Switch
+          label="Anonymize client IP"
+          checked={anonymize()}
+          onChange={(on) => {
+            setAnonymize(on);
+            void saveQueryLog({ anonymize: on });
+          }}
+        />
       </Card>
 
       <Card title="Statistics">
@@ -152,7 +165,7 @@ export const LogsPage = () => {
       </Card>
 
       <Show when={message()}>
-        <span class="logs__note" role="status">{message()}</span>
+        <Snackbar message={message()} />
       </Show>
     </div>
   );

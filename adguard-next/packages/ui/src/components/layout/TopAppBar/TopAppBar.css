@@ -1,64 +1,51 @@
+/* Satu baris: judul, keterangan, aksi. */
 .top-bar {
-  min-height: 72px;
-  padding: 12px 24px;
+  height: 52px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: color-mix(in srgb, var(--surface-container-lowest) 70%, transparent);
-  backdrop-filter: blur(14px) saturate(1.1);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--outline-variant) 50%, transparent);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-bottom: 1px solid var(--outline-variant);
   flex: none;
   z-index: 5;
 }
 
-@media (max-width: 599px) {
-  .top-bar {
-    padding: 8px 16px;
-    border-radius: 0;
-  }
-  .top-bar__subtitle {
-    display: none;
-  }
-}
-
 .top-bar__heading {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .top-bar__title {
-  font-size: 24px;
-  line-height: 32px;
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 600;
   color: var(--on-surface);
+  white-space: nowrap;
 }
 
 .top-bar__subtitle {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 13px;
-  line-height: 18px;
   color: var(--on-surface-variant);
-}
-
-.top-bar__crumbs ol {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 2px;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--on-surface-variant);
-}
-
-.top-bar__crumbs li + li::before {
-  content: '/';
-  margin-right: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .top-bar__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+
+@media (max-width: 899px) {
+  .top-bar {
+    padding: 0 16px;
+  }
+  .top-bar__subtitle {
+    display: none;
+  }
 }

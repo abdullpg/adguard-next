@@ -28,6 +28,11 @@ import type {
   ParentalStatus,
   DhcpStatus,
   WarpStatus,
+  WarpSplitHosts,
+  WarpTunnel,
+  PrivacySystem,
+  SnowflakeStatus,
+  IblockClient,
   TrafficResp,
   SpeedtestResult,
   SpeedtestState,
@@ -168,6 +173,21 @@ export const api = {
   warpDisconnect: () => post<WarpStatus>('/warp/disconnect'),
   /** Putuskan WARP selama `minutes` menit, lalu sambungkan lagi otomatis. */
   warpPause: (minutes: number) => post<WarpStatus>('/warp/pause', { minutes }),
+
+  // Split tunnel: hostname yang keluar langsung, tidak lewat WARP.
+  warpSplitHosts: () => request<WarpSplitHosts>('/warp/split/hosts'),
+  warpSplitHostAdd: (host: string) => post<WarpSplitHosts>('/warp/split/hosts/add', { host }),
+  warpSplitHostRemove: (host: string) => post<WarpSplitHosts>('/warp/split/hosts/remove', { host }),
+  warpSplitIPs: () => request<WarpSplitHosts>('/warp/split/ips'),
+  warpSplitIPAdd: (host: string) => post<WarpSplitHosts>('/warp/split/ips/add', { host }),
+  warpSplitIPRemove: (host: string) => post<WarpSplitHosts>('/warp/split/ips/remove', { host }),
+  privacySystem: () => request<PrivacySystem>('/privacy/system'),
+  snowflakeStatus: () => request<SnowflakeStatus>('/snowflake/status'),
+  snowflakeSet: (c: { enabled: boolean; capacity: number }) => put<SnowflakeStatus>('/snowflake/config', c),
+  iblockStats: () => request<IblockClient[]>('/iblock/stats'),
+  iblockClear: () => post<IblockClient[]>('/iblock/clear'),
+  warpTunnel: () => request<WarpTunnel>('/warp/tunnel'),
+  warpTunnelSet: (t: Partial<WarpTunnel>) => put<WarpTunnel>('/warp/tunnel/set', t),
 
   // Trafik: kecepatan dan riwayat (sampler di server, 5 detik)
   queryPacket: (time: string, which: 'answer' | 'original') =>

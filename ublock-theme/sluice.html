@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iBlock — Sluice</title>
+<link rel="stylesheet" href="css/sluice.css">
+</head>
+<body>
+<header><strong>iBlock</strong><span>Sluice settings and statistics</span><a id="panel" target="_blank">Open Sluice</a></header>
+<main>
+    <p id="message" role="status" hidden></p>
+    <section>
+        <h2>DNS protection, every device</h2>
+        <label><span><b>Protection</b><small>Turning it off pauses for 30 minutes</small></span><input type="checkbox" role="switch" data-key="protection"></label>
+        <label><span><b>Safe browsing</b><small>Block known malware and phishing domains</small></span><input type="checkbox" role="switch" data-key="safebrowsing"></label>
+        <label><span><b>Parental control</b><small>Block adult domains</small></span><input type="checkbox" role="switch" data-key="parental"></label>
+        <label><span><b>Safe search</b><small>Force safe results on search engines</small></span><input type="checkbox" role="switch" data-key="safesearch"></label>
+        <button id="cache">Clear DNS cache</button>
+    </section>
+    <section>
+        <h2>DNS statistics</h2>
+        <dl><div><dt>Queries</dt><dd id="queries">–</dd></div><div><dt>Blocked</dt><dd id="dnsblocked">–</dd></div></dl>
+    </section>
+    <section>
+        <h2>iBlock statistics</h2>
+        <dl><div><dt>Blocked in this browser</dt><dd id="ibblocked">–</dd></div><div><dt>Last 24 hours</dt><dd id="ibday">–</dd></div></dl>
+        <a href="dashboard.html" target="_blank">Filter lists, my rules and trusted sites</a>
+    </section>
+</main>
+<script src="js/sluice.js" type="module"></script>
+</body>
+</html>

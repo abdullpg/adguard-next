@@ -1,12 +1,10 @@
-/* Kerangka: latar abu lembut berisi sidebar, dan satu panel utama bersudut membulat. Pemisahan hanya lewat warna permukaan, tanpa garis. */
+/* Sidebar dan konten datar, dipisahkan garis tipis. */
 .app {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
   display: flex;
-  background:
-    radial-gradient(900px 520px at 0% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 70%),
-    var(--surface-container);
+  background: var(--surface);
 }
 
 .app__main {
@@ -16,11 +14,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  margin: 8px 8px 8px 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--surface-container-lowest)) 0, var(--surface-container-lowest) 240px);
-  /* Vignette tipis di tepi bawah panel, supaya konten tidak terpotong tegas. */
-  box-shadow: inset 0 -56px 64px -56px rgb(0 0 0 / 0.08);
-  border-radius: var(--radius-xl);
 }
 
 .app__content {
@@ -41,14 +34,7 @@
 
 @media (min-width: 600px) {
   .app__content {
-    padding: 20px 24px 24px;
-  }
-}
-
-@media (max-width: 599px) {
-  .app__main {
-    margin: 0;
-    border-radius: 0;
+    padding: 16px 20px 20px;
   }
 }
 
@@ -59,7 +45,7 @@
 
 @media (min-width: 1280px) {
   .app__content {
-    padding: 24px 32px 32px;
+    padding: 20px 24px 24px;
   }
 }
 

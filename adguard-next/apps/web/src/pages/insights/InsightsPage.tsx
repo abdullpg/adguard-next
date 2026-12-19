@@ -1,5 +1,5 @@
 import { For, Show, createResource, createSignal } from 'solid-js';
-import { Banner, Button, Card, Chip, ListItem, Skeleton } from '@adguard/ui';
+import { Banner, Button, Card, Chip, ListItem, Skeleton, Snackbar } from '@adguard/ui';
 import { api, type Anomaly } from '@adguard/api-client';
 import { applyRuleAction } from '../query-log/actions';
 import { deltaText, retentionProblem } from './compare';
@@ -52,7 +52,7 @@ export const InsightsPage = () => {
       <Show when={problem()}>{(p) => <Banner message={p()} />}</Show>
 
       <Show when={message()}>
-        <Banner message={message()} />
+        <Snackbar message={message()} />
       </Show>
 
       <Show when={cmp()} fallback={<Show when={!cmp.loading} fallback={<Skeleton label="comparison" lines={3} />}><Banner message="Comparison is not available. Check that the feature is enabled." /></Show>}>

@@ -105,12 +105,18 @@ export type Clients = { clients: Client[] | null; auto_clients: { name: string; 
 
 export type DnsConfig = {
   upstream_dns: string[];
+  upstream_mode: '' | 'load_balance' | 'parallel' | 'fastest_addr';
   bootstrap_dns?: string[];
   protection_enabled: boolean;
   dnssec_enabled: boolean;
   cache_enabled: boolean;
   cache_size: number;
   cache_optimistic?: boolean;
+  edns_cs_enabled?: boolean;
+  disable_ipv6?: boolean;
+  cache_ttl_min?: number;
+  cache_ttl_max?: number;
+  fallback_dns?: string[] | null;
   blocking_mode?: string;
   upstream_timeout?: number;
 };
@@ -319,6 +325,11 @@ export interface WarpStatus {
   auto_connect: boolean;
 }
 
+/** Daftar hostname yang dikecualikan dari tunnel WARP (split tunnel). */
+export interface WarpSplitHosts {
+  hosts: string[];
+}
+
 // Trafik: kecepatan per interval dan total counter byte sejak interface dibuat.
 export interface TrafficPoint {
   at: number;
@@ -514,3 +525,33 @@ export interface ActivityEntry {
   category?: string;
   elapsed_ms?: number;
 }
+
+/** Transport tunnel WARP. String kosong berarti bawaan klien. */
+export type WarpTunnel = { protocol: string; masque: string };
+
+export type PrivacySystem = { resolvers: string[]; local: boolean; locked: boolean };
+
+/** Proxy Snowflake di dalam Sluice. Hitungan sejak Sluice menyala. */
+export type SnowflakeStatus = {
+  enabled: boolean;
+  capacity: number;
+  running: boolean;
+  ready: boolean;
+  nat_type: string;
+  active: number;
+  served: number;
+  failed: number;
+  down_bytes: number;
+  up_bytes: number;
+};
+
+/** Satu salinan ekstensi iBlock yang sudah melapor. */
+export type IblockClient = {
+  name: string;
+  user: string;
+  last_seen: string;
+  blocked: number;
+  top: { domain: string; count: number }[];
+  /** 24 jam terakhir, terlama dulu. */
+  hourly: number[];
+};

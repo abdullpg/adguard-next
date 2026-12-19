@@ -1,4 +1,4 @@
-import { Button, Card, StatusPill } from '@adguard/ui';
+import { Button } from '@adguard/ui';
 
 type Props = {
   enabled: boolean;
@@ -9,26 +9,20 @@ type Props = {
   updatedAt: string;
 };
 
+/** Kontrol jeda di header kartu modul; status "on" sudah tampil di app bar. */
 export const ProtectionCard = (props: Props) => (
-  <Card class="protection">
-    <div class="protection__row">
-      <div class="protection__text">
-        <StatusPill
-          tone={props.enabled ? 'on' : 'off'}
-          label={props.enabled ? 'Protection is on' : 'Protection is paused'}
-          icon={props.enabled ? 'check_circle' : 'pause_circle'}
-        />
+  <div class="protection__row">
+    {props.enabled ? (
+      <Button variant="text" icon="pause" onClick={props.onPause}>
+        Pause for 30 min
+      </Button>
+    ) : (
+      <>
         <span class="protection__meta">{props.updatedAt}</span>
-      </div>
-      {props.enabled ? (
-        <Button variant="outlined" icon="pause" onClick={props.onPause}>
-          Pause for 30 min
-        </Button>
-      ) : (
         <Button variant="filled" icon="play_arrow" onClick={props.onResume}>
           Resume now
         </Button>
-      )}
-    </div>
-  </Card>
+      </>
+    )}
+  </div>
 );

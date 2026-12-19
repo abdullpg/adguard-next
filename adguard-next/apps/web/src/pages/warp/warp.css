@@ -18,3 +18,74 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Split tunnel */
+.split-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+}
+
+.split-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.split-presets__label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.split-hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.split-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 10px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+}
+
+.split-host__label {
+  font-size: 13px;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  line-height: 1;
+  letter-spacing: -0.2px;
+}
+
+.split-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  font-style: italic;
+}
+
+.split-add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.split-add .tf-group {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Pengaturan WARP: kolom selebar formulir. Hanya di halaman yang memuat split tunnel. */
+.page:has(.split-desc) .card {
+  max-width: 880px;
+}

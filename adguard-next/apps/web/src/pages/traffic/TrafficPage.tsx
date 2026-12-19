@@ -1,6 +1,6 @@
 import { describeSeries } from '../../app/chartSummary';
 import { For, Show, createMemo, createSignal } from 'solid-js';
-import { Banner, Button, Card, ListItem, Switch, Tabs, type TabItem, Skeleton, StaleNote } from '@adguard/ui';
+import { Banner, Button, Card, ListItem, Switch, Tabs, type TabItem, Skeleton, StaleNote, Snackbar } from '@adguard/ui';
 import { api, type SpeedtestState, type TrafficPoint } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 import { onStreamChange, useStream } from '../../app/stream';
@@ -193,7 +193,7 @@ const SpeedtestCard = () => {
         )}
       </Show>
       <Show when={note()}>
-        <Banner message={note()} />
+        <Snackbar message={note()} />
       </Show>
     </Card>
   );

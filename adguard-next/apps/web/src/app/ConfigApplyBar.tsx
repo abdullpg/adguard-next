@@ -1,5 +1,5 @@
 import { For, Show, createSignal, type JSX } from 'solid-js';
-import { Button, Dialog, StatusPill, type PillTone } from '@adguard/ui';
+import { Button, Dialog, Snackbar, StatusPill, type PillTone } from '@adguard/ui';
 import { PHASE_LABEL, type ApplyPhase, type FieldChange } from './configApply';
 import './config-apply.css';
 
@@ -53,20 +53,24 @@ export const ConfigApplyBar = (props: Props) => {
   const blocked = () => (props.problems?.length ?? 0) > 0;
 
   return (
-    <footer class="apply-bar" aria-live="polite">
-      <StatusPill tone={TONE[props.phase]} label={PHASE_LABEL[props.phase]} icon={ICON[props.phase]} />
-      <span class="apply-bar__text">
-        <Show when={props.phase === 'draft' || props.phase === 'failed'}>
-          {props.changes.length} {props.changes.length === 1 ? 'change' : 'changes'} not applied yet.
-        </Show>
-        <Show when={props.phase === 'applied' && props.note}>{props.note}</Show>
-        <Show when={props.phase === 'failed' && props.error}>
-          <span class="apply-bar__error"> {props.error}</span>
-        </Show>
-      </span>
-      <Show when={props.phase === 'draft' || props.phase === 'failed'}>
-        <Button variant="text" onClick={props.onDiscard}>Discard</Button>
-        <Button variant="filled" disabled={blocked()} onClick={() => { setOpen(true); props.onReview?.(); }}>Review &amp; apply</Button>
+    <>
+      <Show when={props.phase === 'applied' && props.note}>
+        <Snackbar message={props.note!} />
+      </Show>
+      <Show when={props.phase !== 'clean' && props.phase !== 'applied'}>
+        <footer class="apply-bar" aria-live="polite">
+          <StatusPill tone={TONE[props.phase]} label={PHASE_LABEL[props.phase]} icon={ICON[props.phase]} />
+          <span class="apply-bar__text">
+            {props.changes.length} {props.changes.length === 1 ? 'change' : 'changes'}
+            <Show when={props.phase === 'failed' && props.error}>
+              <span class="apply-bar__error"> {props.error}</span>
+            </Show>
+          </span>
+          <Show when={props.phase === 'draft' || props.phase === 'failed'}>
+            <Button variant="text" onClick={props.onDiscard}>Discard</Button>
+            <Button variant="filled" disabled={blocked()} onClick={() => { setOpen(true); props.onReview?.(); }}>Review &amp; apply</Button>
+          </Show>
+        </footer>
       </Show>
 
       <Dialog open={open()} onClose={() => props.phase !== 'applying' && setOpen(false)} title="Review changes">
@@ -99,6 +103,6 @@ export const ConfigApplyBar = (props: Props) => {
           </div>
         </Show>
       </Dialog>
-    </footer>
+    </>
   );
 };

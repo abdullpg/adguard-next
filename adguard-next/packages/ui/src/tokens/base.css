@@ -1,3 +1,18 @@
+/* Font disimpan di dalam panel: tidak ada permintaan ke Google, dan tetap tampil saat DNS mati. */
+@font-face {
+  font-family: 'Roboto Flex';
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/roboto-flex-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-weight: 400;
+  font-display: block;
+  src: url('./fonts/material-symbols-rounded.woff2') format('woff2');
+}
+
 *,
 *::before,
 *::after {
@@ -21,9 +36,9 @@ body {
     background-color var(--motion-base) var(--motion-ease),
     color var(--motion-base) var(--motion-ease);
   font-family: var(--font);
-  font-size: 16px;
-  line-height: 24px;
-  letter-spacing: 0.5px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
 

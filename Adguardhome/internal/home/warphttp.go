@@ -3,8 +3,11 @@ package home
 import (
 	"context"
 	"encoding/json"
+	"github.com/AdguardTeam/golibs/errors"
 	"net/http"
+	"net/netip"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -184,6 +187,117 @@ type warpPauseReq struct {
 	Minutes int `json:"minutes"`
 }
 
+// warpSplitHostsResp is the response of GET /control/warp/split/hosts.
+type warpSplitHostsResp struct {
+	Hosts []string `json:"hosts"`
+}
+
+// handleWarpSplitHosts lists the hostnames excluded from the WARP tunnel.
+func (web *webAPI) handleWarpSplitHosts(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	out, err := runWarpCLI(ctx, "tunnel", "host", "list")
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: split hosts list: %s", err)
+
+		return
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, web.logger, w, r, &warpSplitHostsResp{Hosts: parseSplitList(out)})
+}
+
+// warpSplitHostReq is the body of POST /control/warp/split/hosts/add and
+// POST /control/warp/split/hosts/remove.
+type warpSplitHostReq struct {
+	Host string `json:"host"`
+}
+
+// hostAllowed reports whether h is a safe hostname to pass to warp-cli.  It
+// accepts bare domains and wildcard patterns like *.example.com, and rejects
+// anything that could be a shell injection or an obviously wrong value.
+func hostAllowed(h string) bool {
+	if h == "" || len(h) > 253 {
+		return false
+	}
+
+	// Strip a leading "*." wildcard.
+	check := h
+	if strings.HasPrefix(h, "*.") {
+		check = h[2:]
+	}
+
+	// Each remaining label must be non-empty and contain only letters, digits,
+	// hyphens, or dots.  We allow dots here because warp-cli wants the full name.
+	for _, ch := range check {
+		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+			(ch >= '0' && ch <= '9') || ch == '-' || ch == '.') {
+			return false
+		}
+	}
+
+	return strings.Contains(check, ".")
+}
+
+// handleWarpSplitHostAdd adds a hostname to the WARP split-tunnel list.
+func (web *webAPI) handleWarpSplitHostAdd(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	req := &warpSplitHostReq{}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(req); err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: split host add: reading req: %s", err)
+
+		return
+	}
+
+	if !hostAllowed(req.Host) {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: split host add: invalid host %q", req.Host)
+
+		return
+	}
+
+	var err error
+	warpKeepConnected(ctx, func() { _, err = runWarpCLI(ctx, "tunnel", "host", "add", req.Host) })
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: split host add: %s", err)
+
+		return
+	}
+
+	splitIPPinner.kick()
+
+	web.handleWarpSplitHosts(w, r)
+}
+
+// handleWarpSplitHostRemove removes a hostname from the WARP split-tunnel list.
+func (web *webAPI) handleWarpSplitHostRemove(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	req := &warpSplitHostReq{}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(req); err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: split host remove: reading req: %s", err)
+
+		return
+	}
+
+	if !hostAllowed(req.Host) {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: split host remove: invalid host %q", req.Host)
+
+		return
+	}
+
+	var err error
+	warpKeepConnected(ctx, func() { _, err = runWarpCLI(ctx, "tunnel", "host", "remove", req.Host) })
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: split host remove: %s", err)
+
+		return
+	}
+
+	splitIPPinner.kick()
+
+	web.handleWarpSplitHosts(w, r)
+}
+
 // handleWarpPause is the handler for the POST /control/warp/pause HTTP API.  It
 // disconnects WARP now and reconnects it after the given number of minutes.
 func (web *webAPI) handleWarpPause(w http.ResponseWriter, r *http.Request) {
@@ -219,4 +333,129 @@ func (web *webAPI) handleWarpPause(w http.ResponseWriter, r *http.Request) {
 	warpPauser.start(time.Duration(req.Minutes) * time.Minute)
 
 	aghhttp.WriteJSONResponseOK(ctx, web.logger, w, r, warpStatus(ctx))
+}
+
+// handleWarpSplitIPs lists the IP prefixes the user or the pinner excluded from
+// the WARP tunnel.
+func (web *webAPI) handleWarpSplitIPs(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	out, err := runWarpCLI(ctx, "tunnel", "ip", "list")
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: split ips list: %s", err)
+
+		return
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, web.logger, w, r, &warpSplitHostsResp{Hosts: parseSplitList(out)})
+}
+
+// parseExclusion parses an IP address or CIDR into a canonical prefix.
+func parseExclusion(v string) (prefix string, err error) {
+	if addr, aErr := netip.ParseAddr(v); aErr == nil {
+		return netip.PrefixFrom(addr, addr.BitLen()).String(), nil
+	}
+
+	p, err := netip.ParsePrefix(v)
+	if err != nil {
+		return "", err
+	} else if p.Bits() == 0 {
+		return "", errors.Error("excluding every address would turn the tunnel off")
+	}
+
+	return p.Masked().String(), nil
+}
+
+// handleWarpSplitIPChange returns the handler which adds or removes an excluded
+// IP prefix.  verb is "add" or "remove".
+func (web *webAPI) handleWarpSplitIPChange(verb string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+
+		req := &warpSplitHostReq{}
+		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(req)
+		var prefix string
+		if err == nil {
+			prefix, err = parseExclusion(req.Host)
+		}
+		if err != nil {
+			aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: split ip %s: %s", verb, err)
+
+			return
+		}
+
+		warpKeepConnected(ctx, func() { _, err = runWarpCLI(ctx, ipArgs(verb, prefix)...) })
+		if err != nil {
+			aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: split ip %s: %s", verb, err)
+
+			return
+		}
+
+		web.handleWarpSplitIPs(w, r)
+	}
+}
+
+// warpTunnel is the tunnel transport settings.  An empty field means the client
+// default on read and "leave unchanged" on write.
+type warpTunnel struct {
+	Protocol string `json:"protocol"`
+	Masque   string `json:"masque"`
+}
+
+// parseWarpTunnel extracts the transport settings from "warp-cli settings".
+func parseWarpTunnel(out string) (t warpTunnel) {
+	for _, line := range strings.Split(out, "\n") {
+		if _, v, ok := strings.Cut(line, "WARP tunnel protocol:"); ok {
+			t.Protocol = strings.TrimSpace(v)
+		} else if _, v, ok = strings.Cut(line, "MASQUE Protocol Settings:"); ok {
+			t.Masque = strings.TrimSpace(v)
+		}
+	}
+
+	return t
+}
+
+// handleWarpTunnel returns the current transport settings.
+func (web *webAPI) handleWarpTunnel(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	out, err := runWarpCLI(ctx, "settings")
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: settings: %s", err)
+
+		return
+	}
+
+	aghhttp.WriteJSONResponseOK(ctx, web.logger, w, r, parseWarpTunnel(out))
+}
+
+// handleWarpTunnelSet changes the transport settings.
+func (web *webAPI) handleWarpTunnelSet(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	req := &warpTunnel{}
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(req)
+	if err != nil ||
+		!slices.Contains([]string{"", "MASQUE", "WireGuard"}, req.Protocol) ||
+		!slices.Contains([]string{"", "h3-only", "h2-only", "h3-with-h2-fallback"}, req.Masque) {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "warp: bad tunnel settings")
+
+		return
+	}
+
+	warpKeepConnected(ctx, func() {
+		if req.Protocol != "" {
+			_, err = runWarpCLI(ctx, "tunnel", "protocol", "set", req.Protocol)
+		}
+		if err == nil && req.Masque != "" {
+			_, err = runWarpCLI(ctx, "tunnel", "masque-options", "set", req.Masque)
+		}
+	})
+	if err != nil {
+		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusInternalServerError, "warp: tunnel settings: %s", err)
+
+		return
+	}
+
+	web.handleWarpTunnel(w, r)
 }

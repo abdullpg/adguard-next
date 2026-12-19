@@ -1,0 +1,74 @@
+.donut {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.donut__ring {
+  position: relative;
+  flex: none;
+  width: 140px;
+}
+
+.donut svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.donut circle {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+.donut__track {
+  stroke: var(--surface-container-high);
+}
+
+.donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut__center strong {
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.donut__center span {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.donut__legend {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.donut__legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.donut__legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.donut__legend b {
+  margin-left: auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

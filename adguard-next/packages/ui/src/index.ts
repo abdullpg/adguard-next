@@ -14,6 +14,7 @@ export { StatusPill } from './components/StatusPill/StatusPill';
 export type { PillTone } from './components/StatusPill/StatusPill';
 export { ListItem } from './components/ListItem/ListItem';
 export { Toast } from './components/Toast/Toast';
+export { Snackbar } from './components/Toast/Snackbar';
 export { Select } from './components/Select/Select';
 export { TextArea } from './components/TextArea/TextArea';
 export { Banner } from './components/Banner/Banner';

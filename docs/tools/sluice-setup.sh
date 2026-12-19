@@ -11,6 +11,9 @@
 #   check                         periksa Sluice, DNS, WARP, dan WireGuard
 #   doctor                        sama seperti check, plus uji query lewat Sluice
 #   leak-test                     tes kebocoran DNS dan jalur WARP
+#   warp-split-list               tampilkan hostname yang dikecualikan dari WARP (split tunnel)
+#   warp-split-add <host>         tambah hostname ke split tunnel (bypass WARP)
+#   warp-split-remove <host>      hapus hostname dari split tunnel
 #
 # Perintah yang butuh root tidak dijalankan skrip ini. Skrip hanya mencetak
 # perintah sudo yang perlu kamu jalankan sendiri.
@@ -67,7 +70,13 @@ warp_is_connected() {
 
 # Memeriksa lewat jalur yang sama dengan lalu lintas biasa: warp=on di cdn-cgi/trace.
 warp_verified() {
-  curl -s --max-time 10 "$TRACE_URL" | grep -q '^warp=on'
+  # Tunnel butuh beberapa detik setelah tersambung; satu percobaan sering gagal saat start.
+  local i
+  for i in 1 2 3 4 5; do
+    curl -s --max-time 5 "$TRACE_URL" | grep -q '^warp=on' && return 0
+    sleep 2
+  done
+  return 1
 }
 
 cmd_warp_up() {
@@ -309,8 +318,38 @@ cmd_leak_test() {
   fi
 }
 
+cmd_warp_split_list() {
+  need warp-cli
+  echo "=== Split tunnel hosts (bypass WARP) ==="
+  warp-cli tunnel host list
+}
+
+cmd_warp_split_add() {
+  local host="${1:-}"
+  if [[ -z "$host" ]]; then
+    echo "Usage: $0 warp-split-add <hostname>" >&2
+    exit 1
+  fi
+  need warp-cli
+  warp-cli tunnel host add "$host"
+  echo "Added: $host"
+  warp-cli tunnel host list
+}
+
+cmd_warp_split_remove() {
+  local host="${1:-}"
+  if [[ -z "$host" ]]; then
+    echo "Usage: $0 warp-split-remove <hostname>" >&2
+    exit 1
+  fi
+  need warp-cli
+  warp-cli tunnel host remove "$host"
+  echo "Removed: $host"
+  warp-cli tunnel host list
+}
+
 usage() {
-  sed -n '2,13p' "$0"
+  sed -n '2,16p' "$0"
 }
 
 case "${1:-}" in
@@ -323,5 +362,8 @@ case "${1:-}" in
   check) cmd_check ;;
   doctor) cmd_doctor ;;
   leak-test) cmd_leak_test ;;
+  warp-split-list) cmd_warp_split_list ;;
+  warp-split-add) shift; cmd_warp_split_add "$@" ;;
+  warp-split-remove) shift; cmd_warp_split_remove "$@" ;;
   *) usage; exit 1 ;;
 esac

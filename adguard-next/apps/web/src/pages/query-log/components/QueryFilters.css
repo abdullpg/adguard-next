@@ -1,7 +1,21 @@
 .query-filters {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.query-filters .tf-group {
+  width: 280px;
+}
+
+/* Placeholder sudah menjelaskan isian; label tetap ada untuk pembaca layar. */
+.query-filters .tf-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .query-filters__chips {
