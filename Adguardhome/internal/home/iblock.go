@@ -39,7 +39,22 @@ const (
 	iblockMaxDomains = 1000
 	iblockTopDomains = 20
 	iblockHours      = 24
+	iblockMaxEvents  = 1000
+	iblockMaxReport  = 128 << 10
 )
+
+// iblockEvent is one blocked request.  It holds no full address.
+type iblockEvent struct {
+	Host string `json:"host"`
+	Type string `json:"type"`
+	Site string `json:"site"`
+	Rule string `json:"rule"`
+	List string `json:"list"`
+	// Client is the name of the copy which reported the event.
+	Client string `json:"client,omitempty"`
+	// Time is in Unix milliseconds.
+	Time int64 `json:"time"`
+}
 
 // iblockClient is one downloaded copy of the extension.
 type iblockClient struct {
@@ -49,6 +64,7 @@ type iblockClient struct {
 	Hours   map[int64]int `json:"hours"`
 	Name    string        `json:"name"`
 	User    string        `json:"user"`
+	Events  []iblockEvent `json:"events"`
 	Blocked int           `json:"blocked"`
 }
 
@@ -109,7 +125,7 @@ func (s *iblockStore) add(name, user string) (token string, err error) {
 const errIblockToken errors.Error = "unknown token"
 
 // report adds the blocked domains of one client.
-func (s *iblockStore) report(token string, blocked map[string]int, now time.Time) (err error) {
+func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -133,16 +149,29 @@ func (s *iblockStore) report(token string, blocked map[string]int, now time.Time
 		}
 	}
 
-	for host, n := range blocked {
-		if n <= 0 || n > 100_000 || netutil.ValidateHostname(host) != nil {
+	since := now.Add(-iblockHours * time.Hour).UnixMilli()
+	for _, e := range events {
+		if netutil.ValidateHostname(e.Host) != nil || len(e.Rule)+len(e.List)+len(e.Site)+len(e.Type) > 1024 {
 			continue
 		}
 
-		c.Blocked += n
-		c.Hours[hour] += n
-		if _, known := c.Domains[host]; known || len(c.Domains) < iblockMaxDomains {
-			c.Domains[host] += n
+		// The time of the server is used if the reported one is implausible.
+		if e.Time < since || e.Time > now.UnixMilli() {
+			e.Time = now.UnixMilli()
 		}
+
+		e.Client = ""
+		c.Events = append(c.Events, e)
+		c.Blocked++
+		c.Hours[hour]++
+		if _, known := c.Domains[e.Host]; known || len(c.Domains) < iblockMaxDomains {
+			c.Domains[e.Host]++
+		}
+	}
+
+	c.Events = slices.DeleteFunc(c.Events, func(e iblockEvent) bool { return e.Time < since })
+	if extra := len(c.Events) - iblockMaxEvents; extra > 0 {
+		c.Events = c.Events[extra:]
 	}
 
 	return s.saveLocked()
@@ -155,7 +184,7 @@ func (s *iblockStore) clear() (err error) {
 	defer s.mu.Unlock()
 
 	for _, c := range s.clients {
-		c.Blocked, c.Domains, c.Hours = 0, map[string]int{}, map[int64]int{}
+		c.Blocked, c.Domains, c.Hours, c.Events = 0, map[string]int{}, map[int64]int{}, nil
 	}
 
 	return s.saveLocked()
@@ -219,6 +248,29 @@ func (s *iblockStore) snapshot() (resp []iblockClientResp) {
 	slices.SortFunc(resp, func(a, b iblockClientResp) int { return b.LastSeen.Compare(a.LastSeen) })
 
 	return resp
+}
+
+// log returns the events of all clients, newest first.
+func (s *iblockStore) log() (events []iblockEvent) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	events = []iblockEvent{}
+	for _, c := range s.clients {
+		for _, e := range c.Events {
+			e.Client = c.Name
+			events = append(events, e)
+		}
+	}
+
+	slices.SortStableFunc(events, func(a, b iblockEvent) int { return cmp.Compare(b.Time, a.Time) })
+
+	return events[:min(len(events), iblockMaxEvents)]
+}
+
+// handleIblockLog is the handler for the GET /control/iblock/log HTTP API.
+func (web *webAPI) handleIblockLog(w http.ResponseWriter, r *http.Request) {
+	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, iblock.log())
 }
 
 // writeIblockZip writes the extension with the settings of one copy added.
@@ -306,17 +358,17 @@ func (web *webAPI) handleIblockReport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := struct {
-		Blocked map[string]int `json:"blocked"`
-		Token   string         `json:"token"`
+		Token  string        `json:"token"`
+		Events []iblockEvent `json:"events"`
 	}{}
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req)
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, iblockMaxReport)).Decode(&req)
 	if err != nil {
 		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusBadRequest, "iblock: reading report: %s", err)
 
 		return
 	}
 
-	err = iblock.report(req.Token, req.Blocked, time.Now())
+	err = iblock.report(req.Token, req.Events, time.Now())
 	if errors.Is(err, errIblockToken) {
 		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusForbidden, "iblock: %s", err)
 	} else if err != nil {

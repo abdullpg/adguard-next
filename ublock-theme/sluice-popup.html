@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iBlock</title>
+<link rel="stylesheet" href="css/sluice.css">
+<link rel="stylesheet" href="css/sluice-popup.css">
+</head>
+<body>
+<header><strong>iBlock</strong><span id="state" class="pill">…</span></header>
+
+<section>
+    <p id="host">…</p>
+    <label><span><b>Block on this site</b><small id="pageCount">…</small></span><input type="checkbox" role="switch" id="site"></label>
+    <div class="row">
+        <button id="pause">Allow for 10 minutes</button>
+        <button id="broken" aria-expanded="false">Site broken?</button>
+    </div>
+    <div id="brokenList" hidden></div>
+</section>
+
+<p id="message" role="status" hidden></p>
+
+<section id="sluice">
+    <label><span><b>WARP</b><small id="warpText">…</small></span><input type="checkbox" role="switch" id="warp"></label>
+    <div class="row">
+        <button id="rotate">Change IP</button>
+        <button id="bypass">This site without WARP</button>
+    </div>
+    <label><span><b>DNS protection</b><small>Every device on this Sluice</small></span><input type="checkbox" role="switch" id="dns"></label>
+    <label><span><b>Snowflake</b><small id="flakeText">…</small></span><input type="checkbox" role="switch" id="flake"></label>
+</section>
+
+<section>
+    <dl><div><dt>DNS blocked / queries</dt><dd id="dnsStats">–</dd></div><div><dt>Blocked by iBlock</dt><dd id="ibStats">–</dd></div></dl>
+</section>
+
+<details>
+    <summary>More</summary>
+    <div class="row">
+        <button id="zap">Remove element</button>
+        <button id="pick">Block element</button>
+        <button id="logger">Logger</button>
+        <button id="lists">Filter lists</button>
+        <button id="settings">Settings</button>
+        <button id="panel">Open Sluice</button>
+    </div>
+</details>
+
+<script src="js/vapi.js"></script>
+<script src="js/vapi-common.js"></script>
+<script src="js/vapi-client.js"></script>
+<script src="js/sluice-popup.js" type="module"></script>
+</body>
+</html>

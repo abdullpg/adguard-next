@@ -3,6 +3,8 @@
 # uBlock Origin berlisensi GPLv3; LICENSE.txt ikut di dalam arsip.
 set -euo pipefail
 VERSION=1.77.4
+# Versi iBlock sendiri; VERSION di atas adalah rilis uBlock yang dipakai.
+IBLOCK_VERSION=1.1.0
 SHA256=fe5c6ed9c6edfaf0dce1cff875b2629f647be40b8ac571c1a5f8fece8d22e5c4
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$ROOT/Adguardhome/internal/home/iblock.zip
@@ -17,38 +19,42 @@ cat "$ROOT/ublock-theme/m3.css" >>"$X/css/themes/default.css"
 mkdir -p "$X/css/fonts"
 cp "$ROOT/adguard-next/packages/ui/src/tokens/fonts/roboto-flex-latin.woff2" "$X/css/fonts/"
 # Nama, deskripsi, dan ikon iBlock. Kredit pembuat asli tetap ada (GPLv3).
-python3 -I - "$X" <<'PY'
+python3 -I - "$X" "$IBLOCK_VERSION" "$VERSION" <<'PY'
 import json, pathlib, sys
 x = pathlib.Path(sys.argv[1])
 m = json.loads((x / "manifest.json").read_text())
 m["name"] = m["short_name"] = "iBlock"
-m["description"] = "iBlock for Sluice. Based on uBlock Origin by Raymond Hill, GPLv3."
+m["version"] = sys.argv[2]
+# Jangan pakai version_name: uBlock membacanya sebagai versi dan semua daftar lepas.
+m["description"] = f"iBlock for Sluice. Based on uBlock Origin {sys.argv[3]} by Raymond Hill, GPLv3."
 m["browser_action"]["default_title"] = "iBlock"
+m["browser_action"]["default_popup"] = "sluice-popup.html"
 (x / "manifest.json").write_text(json.dumps(m, indent=2))
+# Daftar tambahan yang menyala sejak pasang pertama, mendekati Brave Shields.
+# Daftarnya diperbarui sendiri oleh ekstensi, terlepas dari versi iBlock.
+p = x / "assets" / "assets.json"
+assets = json.loads(p.read_text())
+for key in ("IDN-0", "adguard-spyware-url", "fanboy-cookiemonster", "ublock-cookies-easylist", "ublock-annoyances"):
+    assets[key].pop("off")
+# Registri dari GitHub akan mencabut pilihan di atas, jadi hanya salinan lokal
+# yang dipakai. Isi daftar filter tetap diperbarui dari sumbernya masing-masing.
+assets["assets.json"]["contentURL"] = ["assets/assets.json"]
+p.write_text(json.dumps(assets, indent=1, ensure_ascii=False))
 for lang in ("en", "id"):
     p = x / "_locales" / lang / "messages.json"
     p.write_text(p.read_text().replace("uBlock Origin", "iBlock").replace("uBlock\u2080", "iBlock"))
 page = x / "background.html"
 html = page.read_text()
 assert "</body>" in html
-page.write_text(html.replace("</body>", '<script src="js/sluice-report.js"></script>\n</body>'))
+page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n</body>'))
 PY
-cp "$ROOT/ublock-theme/sluice-report.js" "$ROOT/ublock-theme/sluice.js" "$X/js/"
-cp "$ROOT/ublock-theme/sluice.css" "$X/css/"
-cp "$ROOT/ublock-theme/sluice.html" "$X/"
-cat "$ROOT/ublock-theme/popup.css" >>"$X/css/popup-fenix.css"
-python3 -I - "$X/popup-fenix.html" <<'PY'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-html = p.read_text()
-mark = '<div id="basicStats"'
-assert html.count(mark) == 1
-p.write_text(html.replace(mark, '<a class="sluice-link" href="sluice.html" target="_blank">Sluice settings and statistics</a>\n    ' + mark))
-PY
-for f in "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do
-  [[ -f $f ]] || continue
+cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,}.js "$X/js/"
+cp "$ROOT"/ublock-theme/sluice{,-popup}.css "$X/css/"
+cp "$ROOT"/ublock-theme/sluice{,-popup}.html "$X/"
+for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do
+  [[ -f $f || $f == *-warn.png ]] || continue
   size=$(basename "$f" .png); size=${size#icon_}; size=${size%%-*}
-  color='#2456a6'; [[ $f == *-off.png ]] && color='#6b7078'; [[ $f == *-loading.png ]] && color='#8aa4cc'
+  color='#2456a6'; [[ $f == *-off.png ]] && color='#6b7078'; [[ $f == *-loading.png ]] && color='#8aa4cc'; [[ $f == *-warn.png ]] && color='#d97706'
   magick -size 128x128 xc:none -fill "$color" -draw "path 'M64,6 L114,24 L114,62 C114,92 92,112 64,122 C36,112 14,92 14,62 L14,24 Z'" \
     -fill white -draw 'circle 64,40 64,50' -draw 'roundrectangle 54,56 74,94 8,8' -resize "${size}x${size}" "$f"
 done

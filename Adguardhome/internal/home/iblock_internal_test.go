@@ -10,15 +10,26 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// hosts makes n events for each of the hosts.
+func hosts(n map[string]int) (events []iblockEvent) {
+	for h, c := range n {
+		for range c {
+			events = append(events, iblockEvent{Host: h, Type: "script"})
+		}
+	}
+
+	return events
+}
+
 func TestIblockStore(t *testing.T) {
 	s := &iblockStore{clients: map[string]*iblockClient{}}
 	token, err := s.add("Brave", "admin")
 	require.NoError(t, err)
 
 	assert.Empty(t, s.snapshot(), "a copy which never reported is hidden")
-	assert.ErrorIs(t, s.report("wrong", map[string]int{"a.com": 1}, time.Now()), errIblockToken)
+	assert.ErrorIs(t, s.report("wrong", hosts(map[string]int{"a.com": 1}), time.Now()), errIblockToken)
 
-	require.NoError(t, s.report(token, map[string]int{"ads.example": 3, "b.example": 1, "bad host!": 5, "x.example": -1}, time.Now()))
+	require.NoError(t, s.report(token, hosts(map[string]int{"ads.example": 3, "b.example": 1, "bad host!": 5}), time.Now()))
 
 	got := s.snapshot()
 	require.Len(t, got, 1)
@@ -27,7 +38,11 @@ func TestIblockStore(t *testing.T) {
 	assert.Equal(t, "admin", got[0].User)
 	assert.Equal(t, 4, got[0].Hourly[iblockHours-1])
 
+	require.Len(t, s.log(), 4)
+	assert.Equal(t, "Brave", s.log()[0].Client)
+
 	require.NoError(t, s.clear())
+	assert.Empty(t, s.log())
 	assert.Zero(t, s.snapshot()[0].Blocked)
 }
 

@@ -233,6 +233,7 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodGet, "/control/iblock/extension.zip", web.handleIblockDownload)
 	web.httpReg.Register(http.MethodPost, iblockReportPath, web.handleIblockReport)
 	web.httpReg.Register(http.MethodGet, "/control/iblock/stats", web.handleIblockStats)
+	web.httpReg.Register(http.MethodGet, "/control/iblock/log", web.handleIblockLog)
 	web.httpReg.Register(http.MethodPost, "/control/iblock/clear", web.handleIblockClear)
 
 	// Auto-connect: WARP tersambung saat Sluice start dan disambung ulang bila putus.

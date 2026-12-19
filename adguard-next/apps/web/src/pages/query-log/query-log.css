@@ -90,3 +90,46 @@
   display: flex;
   gap: 8px;
 }
+
+/* Tab iBlock. */
+.iblock-log__scroll {
+  overflow-x: auto;
+}
+
+.iblock-log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.iblock-log th,
+.iblock-log td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.iblock-log th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+
+.iblock-log__mono,
+.iblock-log code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.iblock-log td span {
+  display: block;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.iblock-log__empty {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}

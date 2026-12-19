@@ -17,7 +17,7 @@ import { SignInPage } from '../pages/sign-in/SignInPage';
 import { InstallPage } from '../pages/install/InstallPage';
 import { NotFoundPage } from '../pages/errors/NotFoundPage';
 const DashboardPage = lazyPage(() => import('../pages/dashboard/DashboardPage').then((m) => m.DashboardPage), 'dashboard page');
-const QueryLogPage = lazyPage(() => import('../pages/query-log/QueryLogPage').then((m) => m.QueryLogPage), 'querylog page');
+const QueryLogPage = lazyPage(() => import('../pages/query-log/QueryLogTabs').then((m) => m.QueryLogTabs), 'querylog page');
 const FiltersPage = lazyPage(() => import('../pages/filters/FiltersPage').then((m) => m.FiltersPage), 'filters page');
 const ClientsPage = lazyPage(() => import('../pages/clients/ClientsPage').then((m) => m.ClientsPage), 'clients page');
 const DnsPage = lazyPage(() => import('../pages/dns/DnsPage').then((m) => m.DnsPage), 'dns page');

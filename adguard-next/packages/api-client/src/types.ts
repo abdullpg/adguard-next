@@ -555,3 +555,14 @@ export type IblockClient = {
   /** 24 jam terakhir, terlama dulu. */
   hourly: number[];
 };
+
+/** Satu permintaan yang diblokir iBlock. `time` dalam milidetik Unix. */
+export type IblockEvent = {
+  time: number;
+  host: string;
+  type: string;
+  site: string;
+  rule: string;
+  list: string;
+  client: string;
+};

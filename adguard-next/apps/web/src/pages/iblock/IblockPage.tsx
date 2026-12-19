@@ -50,8 +50,8 @@ export const IblockPage = () => {
 
       <Card title="iBlock for Brave">
         <ListItem
-          headline="iBlock, based on uBlock Origin 1.77.4"
-          supporting="Reports the domains it blocks to Sluice on this machine. It does not update by itself."
+          headline="iBlock 1.1.0, based on uBlock Origin 1.77.4"
+          supporting="Reports what it blocks, and why, to Sluice on this machine. It does not update by itself."
           trailing={<a class="privacy__download" href="/control/iblock/extension.zip" download="iblock.zip">Download</a>}
         />
         <ol class="privacy__steps">

@@ -28,10 +28,11 @@ const (
 // TODO(a.garipov): Find out if we can get GOARM and GOMIPS values the same way
 // we can GOARCH and GOOS.
 var (
-	channel    string = ChannelDevelopment
-	goarm      string
-	gomips     string
-	version    string
+	channel string = ChannelDevelopment
+	goarm   string
+	gomips  string
+	// version is the Sluice release; the build scripts may override it.
+	version    string = "v1.1.0"
 	committime string
 )
 
