@@ -50,8 +50,9 @@ func refusePrivate(_, address string, _ syscall.RawConn) (err error) {
 		return err
 	}
 
-	if a := ap.Addr().Unmap(); !a.IsGlobalUnicast() || a.IsPrivate() {
-		return errors.Error("address is local or private")
+	// Special purpose ranges include private, CGNAT, NAT64 and 6to4 addresses.
+	if a := ap.Addr().Unmap(); !a.IsGlobalUnicast() || netutil.IsSpecialPurpose(a) {
+		return errors.Error("address is local or reserved")
 	}
 
 	return nil

@@ -180,6 +180,18 @@ $('#zap').addEventListener('click', () => ub('launchElementPicker', { tabId: pag
 $('#pick').addEventListener('click', () => ub('launchElementPicker', { tabId: page.tabId }).then(() => window.close()));
 $('#logger').addEventListener('click', () => open(`logger-ui.html#_+${page.tabId}`));
 $('#lists').addEventListener('click', () => open('dashboard.html#3p-filters.html'));
+$('#rules').addEventListener('click', () => open('dashboard.html#1p-filters.html'));
+$('#ubsettings').addEventListener('click', () => open('dashboard.html#settings.html'));
+// Popup asli uBlock: panel dinamis dan lapor masalah filter ada di sana.
+$('#classic').addEventListener('click', () => open(`popup-fenix.html?tabId=${page.tabId}&intab=1`));
+for ( const input of document.querySelectorAll('[data-switch]') ) {
+    input.checked = !!page[input.dataset.field];
+    input.disabled = !web;
+    input.addEventListener('change', async () => {
+        await ub('toggleHostnameSwitch', { name: input.dataset.switch, hostname: page.pageHostname, state: input.checked, persist: true, tabId: page.tabId });
+        await reload();
+    });
+}
 $('#settings').addEventListener('click', () => open('sluice.html'));
 $('#panel').addEventListener('click', () => open(url));
 

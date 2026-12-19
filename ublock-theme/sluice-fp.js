@@ -4,10 +4,10 @@
 // Nilai acak tetap selama satu halaman dan berubah di muat berikutnya.
 // ponytail: tidak menjangkau Worker/OffscreenCanvas dan font; Brave melakukannya
 // di dalam mesin browser, ekstensi tidak bisa.
-const protect = () => {
+const protect = offSignal => {
     let on = true;
     // Dimatikan oleh sluice-fp-gate.js untuk situs yang dipercaya.
-    addEventListener('sluice-fp-off', () => { on = false; }, { once: true });
+    addEventListener(offSignal, () => { on = false; }, { once: true });
 
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 1;
     // Proxy membuat toString() tetap berbunyi "native code".
@@ -82,7 +82,10 @@ const protect = () => {
     Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { configurable: true, enumerable: true, get: () => on });
 };
 
+// Hanya diketahui skrip-skrip iBlock. Skrip yang disisipkan langsung dibuang,
+// sebelum situs sempat membacanya.
+globalThis.sluiceFpOff = `x${crypto.randomUUID()}`;
 const script = document.createElement('script');
-script.textContent = `(${protect})();`;
+script.textContent = `(${protect})(${JSON.stringify(globalThis.sluiceFpOff)});`;
 (document.head || document.documentElement).appendChild(script);
 script.remove();

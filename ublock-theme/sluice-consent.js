@@ -7,7 +7,8 @@ const rules = fetch(chrome.runtime.getURL('assets/autoconsent.json')).then(r => 
 
 chrome.runtime.onMessage.addListener((message, sender) => {
     if ( sender.id !== chrome.runtime.id || !sender.tab ) { return; }
-    const reply = data => chrome.tabs.sendMessage(sender.tab.id, data, { frameId: sender.frameId });
+    // Tab bisa sudah berpindah halaman sebelum dibalas; itu bukan galat.
+    const reply = data => chrome.tabs.sendMessage(sender.tab.id, data, { frameId: sender.frameId }, () => void chrome.runtime.lastError);
     if ( message?.type === 'init' ) {
         Promise.all([ read(KEY), rules ]).then(([ saved, compact ]) => reply({
             type: 'initResp',
