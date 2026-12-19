@@ -7,13 +7,21 @@
 <link rel="stylesheet" href="css/sluice-popup.css">
 </head>
 <body>
-<header><strong>iBlock</strong><span id="state" class="pill">…</span></header>
+<header>
+    <b id="grade" hidden>–</b>
+    <div><p id="host">…</p><small id="gradeText"></small></div>
+    <span id="state" class="pill">…</span>
+</header>
+
+<p id="alarm" role="alert" hidden></p>
+
+<section id="mapBox" hidden>
+    <svg id="map" viewBox="0 0 320 208" role="img" aria-label="Who this page talks to"></svg>
+    <p id="mapText"></p>
+</section>
 
 <section>
-    <p id="host">…</p>
     <label><span><b>Block on this site</b><small id="pageCount">…</small></span><input type="checkbox" role="switch" id="site"></label>
-    <label><span><b>Reject cookie banners</b><small id="cookieText">…</small></span><input type="checkbox" role="switch" id="cookies"></label>
-    <label><span><b>Fingerprint protection</b><small>Turn off if a site draws wrongly</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
     <div class="row">
         <button id="pause">Allow for 10 minutes</button>
         <button id="broken" aria-expanded="false">Site broken?</button>
@@ -33,12 +41,12 @@
     <label><span><b>Snowflake</b><small id="flakeText">…</small></span><input type="checkbox" role="switch" id="flake"></label>
 </section>
 
-<section>
-    <dl><div><dt>DNS blocked / queries</dt><dd id="dnsStats">–</dd></div><div><dt>Blocked by iBlock</dt><dd id="ibStats">–</dd></div></dl>
-</section>
+<p class="totals">Blocked by DNS <b id="dnsStats">–</b> · by iBlock <b id="ibStats">–</b></p>
 
 <details>
     <summary>More</summary>
+    <label><span><b>Reject cookie banners</b><small id="cookieText">…</small></span><input type="checkbox" role="switch" id="cookies"></label>
+    <label><span><b>Fingerprint protection</b><small>Turn off if a site draws wrongly</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
     <label><span>Block pop-ups on this site</span><input type="checkbox" role="switch" data-switch="no-popups" data-field="noPopups"></label>
     <label><span>Block large media</span><input type="checkbox" role="switch" data-switch="no-large-media" data-field="noLargeMedia"></label>
     <label><span>Turn off cosmetic filtering</span><input type="checkbox" role="switch" data-switch="no-cosmetic-filtering" data-field="noCosmeticFiltering"></label>

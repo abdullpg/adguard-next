@@ -4,7 +4,7 @@
 set -euo pipefail
 VERSION=1.77.4
 # Versi iBlock sendiri; VERSION di atas adalah rilis uBlock yang dipakai.
-IBLOCK_VERSION=1.2.0
+IBLOCK_VERSION=1.3.0
 # DuckDuckGo autoconsent (MPL-2.0): penolak banner cookie.
 CONSENT_VERSION=19.4.0
 CONSENT_SHA256=fa721331b4af24c296bf0fdb089540e09a2664507b6d2982149dd680aaa1e079
@@ -46,7 +46,7 @@ m["content_scripts"].append({
     "run_at": "document_start", "all_frames": True,
 })
 m["content_scripts"].append({
-    "matches": ["http://*/*", "https://*/*"], "js": ["/js/sluice-fp.js", "/js/sluice-fp-gate.js"],
+    "matches": ["http://*/*", "https://*/*"], "js": ["/js/sluice-fp.js", "/js/sluice-fp-gate.js", "/js/sluice-watch.js"],
     "run_at": "document_start", "all_frames": True, "match_about_blank": True,
 })
 m["content_scripts"].append({
@@ -69,9 +69,9 @@ for lang in ("en", "id"):
 page = x / "background.html"
 html = page.read_text()
 assert "</body>" in html
-page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n<script src="js/sluice-consent.js" type="module"></script>\n</body>'))
+page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n<script src="js/sluice-consent.js" type="module"></script>\n<script src="js/sluice-watch-bg.js" type="module"></script>\n</body>'))
 PY
-cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,}.js "$X/js/"
+cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,-grade,-watch,-watch-bg,}.js "$X/js/"
 cp "$ROOT"/ublock-theme/sluice{,-popup}.css "$X/css/"
 cp "$ROOT"/ublock-theme/sluice{,-popup}.html "$X/"
 for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do

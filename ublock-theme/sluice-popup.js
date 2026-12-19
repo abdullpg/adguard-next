@@ -48,6 +48,56 @@ $('#pause').addEventListener('click', async () => {
     showSite();
 });
 
+// --- rapor, alarm ketikan, dan peta ---
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (name, attrs, text) => {
+    const node = document.createElementNS(SVG, name);
+    for ( const [ k, v ] of Object.entries(attrs) ) { node.setAttribute(k, v); }
+    if ( text ) { node.textContent = text; }
+    return node;
+};
+const drawMap = parties => {
+    const nodes = [];
+    parties.forEach((p, i) => {
+        const angle = (i / parties.length) * 2 * Math.PI - Math.PI / 2;
+        const x = 160 + Math.cos(angle) * 105, y = 104 + Math.sin(angle) * 76;
+        const blocked = p.blocked > 0;
+        const line = svg('line', { x1: 160, y1: 104, x2: x, y2: y, class: blocked ? 'no' : '' });
+        const dot = svg('circle', { cx: x, cy: y, r: Math.min(9, 3 + Math.sqrt(p.blocked + p.allowed)), class: blocked ? 'no' : 'ok' });
+        dot.append(svg('title', {}, `${p.domain}: ${p.blocked} blocked, ${p.allowed} allowed`));
+        nodes.push(line, dot);
+        // Label hanya untuk yang terbesar supaya tidak bertumpuk.
+        if ( i < 10 || parties.length <= 14 ) {
+            nodes.push(svg('text', { x, y: y < 104 ? y - 11 : y + 16, 'text-anchor': 'middle' }, p.domain.slice(0, 24)));
+        }
+    });
+    nodes.push(svg('circle', { cx: 160, cy: 104, r: 10, class: 'hub' }));
+    $('#map').replaceChildren(...nodes);
+    const blocked = parties.filter(p => p.blocked > 0).length;
+    $('#mapText').textContent = parties.length ? `${parties.length} other domains, ${blocked} blocked` : 'No other domain';
+};
+const GRADE_COLORS = { A: '#15803d', B: '#4d7c0f', C: '#a16207', D: '#c2410c', E: '#b91c1c', F: '#7f1d1d' };
+let show = {};
+const showSiteReport = async () => {
+    const r = web && await bg({ sluice: 'site', tabId: page.tabId });
+    $('#grade').hidden = !r || show.sluiceGrade === false;
+    $('#gradeText').hidden = $('#grade').hidden;
+    $('#mapBox').hidden = !r || show.sluiceMap === false;
+    $('#alarm').hidden = !r || show.sluiceAlarm === false || r.reads.length === 0;
+    if ( !r ) { return; }
+    $('#grade').textContent = r.grade;
+    $('#grade').style.background = GRADE_COLORS[r.grade];
+    const trackers = r.parties.filter(p => p.blocked > 0).length;
+    $('#gradeText').textContent = `${trackers} trackers blocked${r.fp.length ? `, fingerprinting tried (${r.fp.join(', ')})` : ''}`;
+    $('#alarm').textContent = `Another site's script read what you typed before you sent it: ${r.reads.map(x => `${x.script} (${x.field})`).join(', ')}.`;
+    if ( !$('#mapBox').hidden ) { drawMap(r.parties); }
+};
+chrome.storage.local.get([ 'sluiceGrade', 'sluiceMap', 'sluiceAlarm' ], r => {
+    show = r;
+    showSiteReport();
+    setInterval(showSiteReport, 2000);
+});
+
 // --- banner cookie ---
 chrome.storage.local.get([ 'sluiceCookies', 'sluiceCookiesRejected' ], r => {
     $('#cookies').checked = r.sluiceCookies !== false;

@@ -47,6 +47,11 @@ chrome.storage.local.get('sluiceFingerprint', r => { $('#fingerprint').checked =
 $('#fingerprint').addEventListener('change', () => chrome.storage.local.set({ sluiceFingerprint: $('#fingerprint').checked }));
 chrome.storage.local.get('sluiceCookies3p', r => { $('#cookies3p').checked = r.sluiceCookies3p !== false; });
 $('#cookies3p').addEventListener('change', () => chrome.storage.local.set({ sluiceCookies3p: $('#cookies3p').checked }));
+for ( const input of document.querySelectorAll('[data-local]') ) {
+    const key = input.dataset.local;
+    chrome.storage.local.get(key, r => { input.checked = r[key] !== false; });
+    input.addEventListener('change', () => chrome.storage.local.set({ [key]: input.checked }));
+}
 $('#retention').addEventListener('change', async () => {
     try { await api('iblock/config/set', 'PUT', { days: Number($('#retention').value) }); say('Saved.'); }
     catch ( error ) { fail(error); }
