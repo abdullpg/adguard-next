@@ -19,6 +19,13 @@
         <button id="cache">Clear DNS cache</button>
     </section>
     <section>
+        <h2>This browser</h2>
+        <label><span><b>Reject cookie banners</b><small>Clicks "reject" for you where a rule exists</small></span><input type="checkbox" role="switch" id="cookies"></label>
+        <label><span><b>Fingerprint protection</b><small>Adds noise to canvas, WebGL and audio; hides CPU and memory</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
+        <label><span><b>Block third-party cookies</b><small>Some sign-in buttons need them</small></span><input type="checkbox" role="switch" id="cookies3p"></label>
+        <label><span><b>Keep iBlock history</b><small>Which domains were blocked, on which site, and why</small></span><select id="retention"><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+    </section>
+    <section>
         <h2>DNS statistics</h2>
         <dl><div><dt>Queries</dt><dd id="queries">–</dd></div><div><dt>Blocked</dt><dd id="dnsblocked">–</dd></div></dl>
     </section>

@@ -36,9 +36,14 @@ func TestIblockStore(t *testing.T) {
 	assert.Equal(t, 4, got[0].Blocked)
 	assert.Equal(t, []iblockDomain{{Domain: "ads.example", Count: 3}, {Domain: "b.example", Count: 1}}, got[0].Top)
 	assert.Equal(t, "admin", got[0].User)
-	assert.Equal(t, 4, got[0].Hourly[iblockHours-1])
+	assert.Equal(t, 4, got[0].Hourly[iblockDayHours-1])
+	assert.Equal(t, 4, got[0].Daily[iblockMaxDays-1])
 
 	require.Len(t, s.log(), 4)
+	require.Error(t, s.setConfig(iblockConfig{Days: 3}, time.Now()))
+	require.NoError(t, s.setConfig(iblockConfig{Days: 1}, time.Now().Add(48*time.Hour)))
+	assert.Empty(t, s.log(), "events older than the retention are dropped")
+	require.NoError(t, s.report(token, hosts(map[string]int{"ads.example": 4}), time.Now()))
 	assert.Equal(t, "Brave", s.log()[0].Client)
 
 	require.NoError(t, s.clear())

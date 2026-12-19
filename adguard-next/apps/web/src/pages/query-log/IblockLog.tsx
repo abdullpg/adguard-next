@@ -14,7 +14,7 @@ export const IblockLog = () => {
   });
 
   return (
-    <Card title={`Blocked in the browser, last 24 hours (${rows().length.toLocaleString()})`}>
+    <Card title={`Blocked in the browser (${rows().length.toLocaleString()})`}>
       <TextField id="iblock-log-search" label="Search domain, site, rule or list" value={search()} onInput={setSearch} />
       <Show when={rows().length > 0} fallback={<p class="iblock-log__empty">Nothing recorded. Blocks appear a few seconds after iBlock makes them.</p>}>
         <div class="iblock-log__scroll">
@@ -32,7 +32,7 @@ export const IblockLog = () => {
               <For each={rows().slice(0, 200)}>
                 {(e) => (
                   <tr>
-                    <td>{new Date(e.time).toLocaleTimeString()}</td>
+                    <td>{new Date(e.time).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
                     <td class="iblock-log__mono">{e.host}</td>
                     <td>{e.type}</td>
                     <td>{e.site}</td>

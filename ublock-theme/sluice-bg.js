@@ -3,6 +3,32 @@
 import µb from './background.js';
 import { api } from './sluice-api.js';
 
+// Ditanya content script, jadi sender-nya halaman situs: hanya menjawab ya/tidak.
+chrome.runtime.onMessage.addListener((request, sender, respond) => {
+    if ( sender.id !== chrome.runtime.id || !sender.tab || request?.sluice !== 'fp' ) { return; }
+    chrome.storage.local.get('sluiceFingerprint', r => {
+        respond(r.sluiceFingerprint === false || µb.getNetFilteringSwitch(sender.tab.url) === false);
+    });
+    return true;
+});
+
+// Global Privacy Control di header, mengikuti sakelar sidik jari.
+let gpc = true;
+const PRIVACY_KEYS = [ 'sluiceFingerprint', 'sluiceCookies3p' ];
+const applyPrivacy = () => chrome.storage.local.get(PRIVACY_KEYS, r => {
+    gpc = r.sluiceFingerprint !== false;
+    // Sama seperti bawaan Brave Shields: cookie pihak ketiga ditolak.
+    chrome.privacy.websites.thirdPartyCookiesAllowed.set({ value: r.sluiceCookies3p === false });
+});
+chrome.storage.onChanged.addListener(changes => {
+    if ( PRIVACY_KEYS.some(k => k in changes) ) { applyPrivacy(); }
+});
+applyPrivacy();
+chrome.webRequest.onBeforeSendHeaders.addListener(details => {
+    if ( gpc === false || µb.getNetFilteringSwitch(details.url) === false ) { return; }
+    return { requestHeaders: [ ...details.requestHeaders, { name: 'Sec-GPC', value: '1' } ] };
+}, { urls: [ 'http://*/*', 'https://*/*' ] }, [ 'blocking', 'requestHeaders' ]);
+
 const PAUSES = 'sluicePauses';
 const readPauses = () => new Promise(done => chrome.storage.local.get(PAUSES, r => done(r[PAUSES] || {})));
 const writePauses = pauses => chrome.storage.local.set({ [PAUSES]: pauses });

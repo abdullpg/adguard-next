@@ -3,6 +3,7 @@ import { Button, Card, ListItem, Select, Skeleton, Snackbar, StatusPill, Switch 
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 import { navigate } from '../../app/router';
+import { SiteCheck } from './SiteCheck';
 import './privacy.css';
 
 const CAPACITY = [2, 5, 10, 20, 50].map((n) => ({ value: String(n), label: `${n} clients` }));
@@ -88,6 +89,8 @@ export const PrivacyPage = () => {
           />
         </Show>
       </Card>
+
+      <SiteCheck />
 
       <Card title="Snowflake proxy">
         <Show when={flake()} fallback={<Skeleton label="Snowflake status" lines={3} />}>

@@ -48,6 +48,17 @@ $('#pause').addEventListener('click', async () => {
     showSite();
 });
 
+// --- banner cookie ---
+chrome.storage.local.get([ 'sluiceCookies', 'sluiceCookiesRejected' ], r => {
+    $('#cookies').checked = r.sluiceCookies !== false;
+    $('#cookieText').textContent = `${r.sluiceCookiesRejected || 0} rejected so far`;
+});
+$('#cookies').addEventListener('change', () => chrome.storage.local.set({ sluiceCookies: $('#cookies').checked }, reload));
+
+// --- sidik jari ---
+chrome.storage.local.get('sluiceFingerprint', r => { $('#fingerprint').checked = r.sluiceFingerprint !== false; });
+$('#fingerprint').addEventListener('change', () => chrome.storage.local.set({ sluiceFingerprint: $('#fingerprint').checked }, reload));
+
 // --- situs rusak? ---
 const row = (host, where, allow, title) => {
     const li = document.createElement('li');

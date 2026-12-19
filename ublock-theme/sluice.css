@@ -18,6 +18,7 @@ input[role=switch]::after { content: ''; position: absolute; top: 4px; left: 4px
 input[role=switch]:checked { background: var(--primary); }
 input[role=switch]:checked::after { background: var(--on-primary); transform: translateX(16px); }
 button { margin-top: 12px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--primary); font: inherit; font-weight: 500; cursor: pointer; }
+select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 4px; }
 dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }

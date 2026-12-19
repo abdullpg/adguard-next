@@ -4,7 +4,10 @@
 set -euo pipefail
 VERSION=1.77.4
 # Versi iBlock sendiri; VERSION di atas adalah rilis uBlock yang dipakai.
-IBLOCK_VERSION=1.1.0
+IBLOCK_VERSION=1.2.0
+# DuckDuckGo autoconsent (MPL-2.0): penolak banner cookie.
+CONSENT_VERSION=19.4.0
+CONSENT_SHA256=fa721331b4af24c296bf0fdb089540e09a2664507b6d2982149dd680aaa1e079
 SHA256=fe5c6ed9c6edfaf0dce1cff875b2629f647be40b8ac571c1a5f8fece8d22e5c4
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$ROOT/Adguardhome/internal/home/iblock.zip
@@ -15,6 +18,15 @@ curl -sSfL -o "$TMP/u.zip" "https://github.com/gorhill/uBlock/releases/download/
 echo "$SHA256  $TMP/u.zip" | sha256sum -c --quiet
 unzip -q "$TMP/u.zip" -d "$TMP"
 X=$TMP/uBlock0.chromium
+curl -sSfL -o "$TMP/consent.tgz" "https://registry.npmjs.org/@duckduckgo/autoconsent/-/autoconsent-$CONSENT_VERSION.tgz"
+echo "$CONSENT_SHA256  $TMP/consent.tgz" | sha256sum -c --quiet
+tar -xzf "$TMP/consent.tgz" -C "$TMP" package/dist/addon-firefox/content.bundle.js package/rules/compact-rules.json package/LICENSE
+cp "$TMP/package/dist/addon-firefox/content.bundle.js" "$X/js/autoconsent.js"
+cp "$TMP/package/rules/compact-rules.json" "$X/assets/autoconsent.json"
+cp "$TMP/package/LICENSE" "$X/LICENSE-autoconsent.txt"
+# Cegah situs melihat alamat lokal lewat WebRTC sejak pasang pertama.
+grep -q 'webrtcIPAddressHidden: false' "$X/js/background.js"
+sed -i 's/webrtcIPAddressHidden: false/webrtcIPAddressHidden: true/' "$X/js/background.js"
 cat "$ROOT/ublock-theme/m3.css" >>"$X/css/themes/default.css"
 mkdir -p "$X/css/fonts"
 cp "$ROOT/adguard-next/packages/ui/src/tokens/fonts/roboto-flex-latin.woff2" "$X/css/fonts/"
@@ -29,12 +41,23 @@ m["version"] = sys.argv[2]
 m["description"] = f"iBlock for Sluice. Based on uBlock Origin {sys.argv[3]} by Raymond Hill, GPLv3."
 m["browser_action"]["default_title"] = "iBlock"
 m["browser_action"]["default_popup"] = "sluice-popup.html"
+m["content_scripts"].append({
+    "matches": ["http://*/*", "https://*/*"], "js": ["/js/autoconsent.js"],
+    "run_at": "document_start", "all_frames": True,
+})
+m["content_scripts"].append({
+    "matches": ["http://*/*", "https://*/*"], "js": ["/js/sluice-fp.js", "/js/sluice-fp-gate.js"],
+    "run_at": "document_start", "all_frames": True, "match_about_blank": True,
+})
+m["content_scripts"].append({
+    "matches": ["http://*/*", "https://*/*"], "js": ["/js/sluice-deamp.js"], "run_at": "document_end",
+})
 (x / "manifest.json").write_text(json.dumps(m, indent=2))
 # Daftar tambahan yang menyala sejak pasang pertama, mendekati Brave Shields.
 # Daftarnya diperbarui sendiri oleh ekstensi, terlepas dari versi iBlock.
 p = x / "assets" / "assets.json"
 assets = json.loads(p.read_text())
-for key in ("IDN-0", "adguard-spyware-url", "fanboy-cookiemonster", "ublock-cookies-easylist", "ublock-annoyances"):
+for key in ("IDN-0", "adguard-spyware-url", "ublock-annoyances"):
     assets[key].pop("off")
 # Registri dari GitHub akan mencabut pilihan di atas, jadi hanya salinan lokal
 # yang dipakai. Isi daftar filter tetap diperbarui dari sumbernya masing-masing.
@@ -46,9 +69,9 @@ for lang in ("en", "id"):
 page = x / "background.html"
 html = page.read_text()
 assert "</body>" in html
-page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n</body>'))
+page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n<script src="js/sluice-consent.js" type="module"></script>\n</body>'))
 PY
-cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,}.js "$X/js/"
+cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,}.js "$X/js/"
 cp "$ROOT"/ublock-theme/sluice{,-popup}.css "$X/css/"
 cp "$ROOT"/ublock-theme/sluice{,-popup}.html "$X/"
 for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do

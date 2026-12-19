@@ -36,10 +36,13 @@ const (
 	iblockFile       = "iblock.json"
 	iblockReportPath = "/control/iblock/report"
 	iblockMaxClients = 10
-	iblockMaxDomains = 1000
 	iblockTopDomains = 20
-	iblockHours      = 24
-	iblockMaxEvents  = 1000
+	iblockDayHours   = 24
+	iblockMaxDays    = 30
+	iblockMaxEvents  = 10_000
+	iblockMaxLog     = 2000
+	iblockSaveEvery  = 30 * time.Second
+	iblockConfigFile = "iblock-config.json"
 	iblockMaxReport  = 128 << 10
 )
 
@@ -58,9 +61,8 @@ type iblockEvent struct {
 
 // iblockClient is one downloaded copy of the extension.
 type iblockClient struct {
-	LastSeen time.Time      `json:"last_seen"`
-	Domains  map[string]int `json:"domains"`
-	// Hours counts blocks per Unix hour for the last day.
+	LastSeen time.Time `json:"last_seen"`
+	// Hours counts blocks per Unix hour for the retention period.
 	Hours   map[int64]int `json:"hours"`
 	Name    string        `json:"name"`
 	User    string        `json:"user"`
@@ -71,11 +73,28 @@ type iblockClient struct {
 // iblockStore keeps the clients, keyed by their secret token.
 type iblockStore struct {
 	mu      sync.Mutex
+	saved   time.Time
+	days    int
 	path    string
 	clients map[string]*iblockClient
 }
 
 var iblock = &iblockStore{clients: map[string]*iblockClient{}}
+
+// iblockConfig is the persisted setting.
+type iblockConfig struct {
+	// Days is how long the history is kept: 1, 7 or 30.
+	Days int `json:"days"`
+}
+
+// retentionLocked returns how long the history is kept.  s.mu must be locked.
+func (s *iblockStore) retentionLocked() (days int) {
+	if s.days == 0 {
+		return iblockMaxDays
+	}
+
+	return s.days
+}
 
 // load reads the saved clients.
 func (s *iblockStore) load(dataDir string) {
@@ -86,6 +105,64 @@ func (s *iblockStore) load(dataDir string) {
 	if b, err := os.ReadFile(s.path); err == nil {
 		_ = json.Unmarshal(b, &s.clients)
 	}
+
+	conf := iblockConfig{}
+	if b, err := os.ReadFile(filepath.Join(dataDir, iblockConfigFile)); err == nil && json.Unmarshal(b, &conf) == nil {
+		s.days = conf.Days
+	}
+}
+
+// config returns the current setting.
+func (s *iblockStore) config() (conf iblockConfig) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return iblockConfig{Days: s.retentionLocked()}
+}
+
+// setConfig changes how long the history is kept and drops what is older.
+func (s *iblockStore) setConfig(conf iblockConfig, now time.Time) (err error) {
+	if conf.Days != 1 && conf.Days != 7 && conf.Days != iblockMaxDays {
+		return errors.Error("days must be 1, 7 or 30")
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.days = conf.Days
+	for _, c := range s.clients {
+		s.pruneLocked(c, now)
+	}
+
+	if s.path != "" {
+		b, mErr := json.Marshal(conf)
+		if mErr != nil {
+			return mErr
+		}
+
+		err = os.WriteFile(filepath.Join(filepath.Dir(s.path), iblockConfigFile), b, 0o600)
+		if err != nil {
+			return err
+		}
+	}
+
+	return s.saveLocked()
+}
+
+// pruneLocked drops what is older than the retention period.  s.mu must be
+// locked.
+func (s *iblockStore) pruneLocked(c *iblockClient, now time.Time) {
+	since := now.Add(-time.Duration(s.retentionLocked()) * iblockDayHours * time.Hour)
+	for h := range c.Hours {
+		if h <= since.Unix()/3600 {
+			delete(c.Hours, h)
+		}
+	}
+
+	c.Events = slices.DeleteFunc(c.Events, func(e iblockEvent) bool { return e.Time < since.UnixMilli() })
+	if extra := len(c.Events) - iblockMaxEvents; extra > 0 {
+		c.Events = c.Events[extra:]
+	}
 }
 
 // saveLocked writes the clients.  s.mu must be locked.
@@ -93,6 +170,8 @@ func (s *iblockStore) saveLocked() (err error) {
 	if s.path == "" {
 		return nil
 	}
+
+	s.saved = time.Now()
 
 	b, err := json.Marshal(s.clients)
 	if err != nil {
@@ -116,7 +195,7 @@ func (s *iblockStore) add(name, user string) (token string, err error) {
 	}
 
 	token = rand.Text()
-	s.clients[token] = &iblockClient{Name: name, User: user, LastSeen: time.Time{}, Domains: map[string]int{}}
+	s.clients[token] = &iblockClient{Name: name, User: user, LastSeen: time.Time{}}
 
 	return token, s.saveLocked()
 }
@@ -134,22 +213,13 @@ func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) 
 		return errIblockToken
 	}
 
-	if c.Domains == nil {
-		c.Domains = map[string]int{}
-	}
-
 	c.LastSeen = now
 	hour := now.Unix() / 3600
 	if c.Hours == nil {
 		c.Hours = map[int64]int{}
 	}
-	for h := range c.Hours {
-		if h <= hour-iblockHours {
-			delete(c.Hours, h)
-		}
-	}
 
-	since := now.Add(-iblockHours * time.Hour).UnixMilli()
+	since := now.Add(-iblockDayHours * time.Hour).UnixMilli()
 	for _, e := range events {
 		if netutil.ValidateHostname(e.Host) != nil || len(e.Rule)+len(e.List)+len(e.Site)+len(e.Type) > 1024 {
 			continue
@@ -164,14 +234,14 @@ func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) 
 		c.Events = append(c.Events, e)
 		c.Blocked++
 		c.Hours[hour]++
-		if _, known := c.Domains[e.Host]; known || len(c.Domains) < iblockMaxDomains {
-			c.Domains[e.Host]++
-		}
 	}
 
-	c.Events = slices.DeleteFunc(c.Events, func(e iblockEvent) bool { return e.Time < since })
-	if extra := len(c.Events) - iblockMaxEvents; extra > 0 {
-		c.Events = c.Events[extra:]
+	s.pruneLocked(c, now)
+
+	// ponytail: the whole file is rewritten at most twice a minute, so up to
+	// that much is lost on a restart.  Use a database if the history grows.
+	if time.Since(s.saved) < iblockSaveEvery {
+		return nil
 	}
 
 	return s.saveLocked()
@@ -184,7 +254,7 @@ func (s *iblockStore) clear() (err error) {
 	defer s.mu.Unlock()
 
 	for _, c := range s.clients {
-		c.Blocked, c.Domains, c.Hours, c.Events = 0, map[string]int{}, map[int64]int{}, nil
+		c.Blocked, c.Hours, c.Events = 0, map[int64]int{}, nil
 	}
 
 	return s.saveLocked()
@@ -203,7 +273,9 @@ type iblockClientResp struct {
 	User     string         `json:"user"`
 	Top      []iblockDomain `json:"top"`
 	// Hourly is the blocks of the last day, oldest first.
-	Hourly  []int `json:"hourly"`
+	Hourly []int `json:"hourly"`
+	// Daily is the blocks of the last 30 days, oldest first.
+	Daily   []int `json:"daily"`
 	Blocked int   `json:"blocked"`
 }
 
@@ -218,8 +290,13 @@ func (s *iblockStore) snapshot() (resp []iblockClientResp) {
 			continue
 		}
 
+		counts := map[string]int{}
+		for _, e := range c.Events {
+			counts[e.Host]++
+		}
+
 		top := []iblockDomain{}
-		for d, n := range c.Domains {
+		for d, n := range counts {
 			top = append(top, iblockDomain{Domain: d, Count: n})
 		}
 
@@ -227,16 +304,21 @@ func (s *iblockStore) snapshot() (resp []iblockClientResp) {
 			return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Domain, b.Domain))
 		})
 
-		hourly := make([]int, iblockHours)
-		first := time.Now().Unix()/3600 - iblockHours + 1
+		now := time.Now().Unix() / 3600
+		hourly, daily := make([]int, iblockDayHours), make([]int, iblockMaxDays)
 		for h, n := range c.Hours {
-			if i := h - first; i >= 0 && i < iblockHours {
-				hourly[i] = n
+			if age := now - h; age >= 0 && age < iblockDayHours {
+				hourly[iblockDayHours-1-age] += n
+			}
+
+			if age := (now - h) / iblockDayHours; age >= 0 && age < iblockMaxDays {
+				daily[iblockMaxDays-1-age] += n
 			}
 		}
 
 		resp = append(resp, iblockClientResp{
 			Hourly:   hourly,
+			Daily:    daily,
 			LastSeen: c.LastSeen,
 			Name:     c.Name,
 			User:     c.User,
@@ -265,12 +347,35 @@ func (s *iblockStore) log() (events []iblockEvent) {
 
 	slices.SortStableFunc(events, func(a, b iblockEvent) int { return cmp.Compare(b.Time, a.Time) })
 
-	return events[:min(len(events), iblockMaxEvents)]
+	return events[:min(len(events), iblockMaxLog)]
 }
 
 // handleIblockLog is the handler for the GET /control/iblock/log HTTP API.
 func (web *webAPI) handleIblockLog(w http.ResponseWriter, r *http.Request) {
 	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, iblock.log())
+}
+
+// handleIblockConfig is the handler for the GET /control/iblock/config HTTP API.
+func (web *webAPI) handleIblockConfig(w http.ResponseWriter, r *http.Request) {
+	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, iblock.config())
+}
+
+// handleIblockConfigSet is the handler for the PUT /control/iblock/config/set
+// HTTP API.
+func (web *webAPI) handleIblockConfigSet(w http.ResponseWriter, r *http.Request) {
+	conf := iblockConfig{}
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&conf)
+	if err == nil {
+		err = iblock.setConfig(conf, time.Now())
+	}
+
+	if err != nil {
+		aghhttp.ErrorAndLog(r.Context(), web.logger, r, w, http.StatusBadRequest, "iblock: %s", err)
+
+		return
+	}
+
+	web.handleIblockConfig(w, r)
 }
 
 // writeIblockZip writes the extension with the settings of one copy added.

@@ -102,11 +102,11 @@ export const DashboardPage = () => {
                 </div>
                 <div class="dashboard__pair">
                   <QueriesChart
-                    title="iBlock, 24 hours"
+                    title={s().time_units === 'days' ? 'iBlock, 30 days' : 'iBlock, 24 hours'}
                     single="Blocked in this browser"
-                    total={browser.hourly()}
+                    total={s().time_units === 'days' ? browser.daily() : browser.hourly()}
                     blocked={[]}
-                    unit="hours"
+                    unit={s().time_units}
                     average={`Since install: ${formatNumber(browser.blocked())}`}
                   />
                   <Donut

@@ -17,7 +17,7 @@ export const Select = (props: Props) => {
         {local.label}
       </label>
       <select {...rest} class="select" value={local.value} onChange={(e) => local.onChange(e.currentTarget.value)}>
-        <For each={local.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+        <For each={local.options}>{(o) => <option value={o.value} selected={o.value === local.value}>{o.label}</option>}</For>
       </select>
     </div>
   );

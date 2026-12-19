@@ -554,6 +554,8 @@ export type IblockClient = {
   top: { domain: string; count: number }[];
   /** 24 jam terakhir, terlama dulu. */
   hourly: number[];
+  /** 30 hari terakhir, terlama dulu. */
+  daily: number[];
 };
 
 /** Satu permintaan yang diblokir iBlock. `time` dalam milidetik Unix. */
@@ -566,3 +568,6 @@ export type IblockEvent = {
   list: string;
   client: string;
 };
+
+/** Hasil membuka halaman depan sebuah domain dari mesin Sluice. */
+export type SiteCheckResult = { addresses: string[]; final_url: string; error: string; status: number; block_page: boolean };

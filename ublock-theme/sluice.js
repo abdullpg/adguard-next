@@ -41,4 +41,16 @@ $('#cache').addEventListener('click', async () => {
     catch ( error ) { fail(error); }
 });
 
+chrome.storage.local.get('sluiceCookies', r => { $('#cookies').checked = r.sluiceCookies !== false; });
+$('#cookies').addEventListener('change', () => chrome.storage.local.set({ sluiceCookies: $('#cookies').checked }));
+chrome.storage.local.get('sluiceFingerprint', r => { $('#fingerprint').checked = r.sluiceFingerprint !== false; });
+$('#fingerprint').addEventListener('change', () => chrome.storage.local.set({ sluiceFingerprint: $('#fingerprint').checked }));
+chrome.storage.local.get('sluiceCookies3p', r => { $('#cookies3p').checked = r.sluiceCookies3p !== false; });
+$('#cookies3p').addEventListener('change', () => chrome.storage.local.set({ sluiceCookies3p: $('#cookies3p').checked }));
+$('#retention').addEventListener('change', async () => {
+    try { await api('iblock/config/set', 'PUT', { days: Number($('#retention').value) }); say('Saved.'); }
+    catch ( error ) { fail(error); }
+});
+api('iblock/config').then(c => { $('#retention').value = String(c.days); }).catch(fail);
+
 load().catch(fail);
