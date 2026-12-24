@@ -2,7 +2,6 @@
 // mesin ini. Yang dikirim: domain, jenis, situs asal, aturan dan nama daftarnya.
 // Alamat lengkap tidak pernah dikirim; lihat Logger iBlock untuk itu.
 import µb from './background.js';
-import snfe from './static-net-filtering.js';
 import { staticFilteringReverseLookup as lookup } from './reverselookup.js';
 
 const recent = []; // juga dipakai popup, hanya di memori
@@ -15,6 +14,9 @@ const listsOf = rule => queue = queue.then(() => lookup.fromNetFilter(rule)).cat
 
 // Mencocokkan ulang permintaan untuk mendapat aturan yang memblokirnya.
 const reason = async details => {
+    // Sejak uBlock 1.78 mesinnya menempel di µBlock dan baru ada setelah start.
+    const snfe = µb.staticNetFilteringEngine;
+    if ( !snfe ) { return { rule: '', list: '' }; }
     const fctxt = µb.filteringContext.duplicate().fromWebrequestDetails(details);
     if ( snfe.matchRequest(fctxt) !== 1 ) {
         return { rule: '', list: 'Dynamic rule or another blocker' };
@@ -47,6 +49,47 @@ if ( chrome.extension.inIncognitoContext === false ) {
         pending.push(event);
         if ( pending.length > 1000 ) { pending.shift(); }
     }, { urls: [ 'http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*' ] });
+
+    // Ukuran unduhan per domain: hanya nama domain dan angka. Ukurannya dari
+    // header Content-Length, jadi respons tanpa header itu dihitung 0 byte.
+    let flows = new Map();
+    let recording = true;
+    chrome.storage.local.get('sluiceTraffic', r => { recording = r.sluiceTraffic !== false; });
+    chrome.storage.onChanged.addListener(changes => {
+        if ( !changes.sluiceTraffic ) { return; }
+        recording = changes.sluiceTraffic.newValue !== false;
+        flows = new Map();
+    });
+    chrome.webRequest.onCompleted.addListener(details => {
+        // Unduhan daftar filter milik iBlock sendiri bukan trafik penjelajahan.
+        if ( !recording || details.fromCache || details.url.startsWith(url) || details.initiator?.startsWith('chrome-extension:') ) { return; }
+        const { hostname } = new URL(details.url);
+        if ( !hostname || hostname === 'localhost' || hostname === '127.0.0.1' ) { return; }
+        const length = details.responseHeaders?.find(h => h.name.toLowerCase() === 'content-length');
+        const flow = flows.get(hostname) || [ 0, 0 ];
+        flows.set(hostname, [ flow[0] + 1, flow[1] + (Number(length?.value) || 0) ]);
+    }, { urls: [ 'http://*/*', 'https://*/*' ] }, [ 'responseHeaders' ]);
+
+    setInterval(async () => {
+        if ( flows.size === 0 ) { return; }
+        const traffic = Object.fromEntries(flows);
+        flows = new Map();
+        try {
+            const response = await fetch(`${url}/control/iblock/report`, {
+                method: 'POST',
+                credentials: 'omit',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, events: [], traffic }),
+            });
+            if ( response.status >= 500 ) { throw new Error(); }
+        } catch {
+            // Sluice sedang mati: gabungkan kembali, dikirim di putaran berikutnya.
+            for ( const [ host, [ requests, bytes ] ] of Object.entries(traffic) ) {
+                const flow = flows.get(host) || [ 0, 0 ];
+                flows.set(host, [ flow[0] + requests, flow[1] + bytes ]);
+            }
+        }
+    }, 30000);
 
     setInterval(async () => {
         if ( pending.length === 0 ) { return; }

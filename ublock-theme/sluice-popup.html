@@ -9,14 +9,17 @@
 <body>
 <svg hidden><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol><symbol id="i-finger" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0c0 4-1 7-2 9M8.5 20c1-2 1.5-5 1.5-9a2 2 0 0 1 4 0c0 4-.5 7-2 10M6 17c.5-2 .5-4 .5-6"/></symbol><symbol id="i-cookie" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4-4 4 4 0 0 1-5-5Z"/><path d="M8.5 9h.01M9 15h.01M14.5 14h.01"/></symbol><symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/></symbol><symbol id="i-flake" viewBox="0 0 24 24"><path d="M12 3v18M4 7.5l16 9M20 7.5l-16 9"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6Z"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16Z"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol></svg>
 <header>
-    <b id="grade" hidden>–</b>
-    <div><p id="host">…</p><small id="siteText">…</small><small id="gradeText"></small></div>
+    <div><p id="host">…</p><small><b id="grade" hidden></b><span id="siteText">…</span></small></div>
     <input type="checkbox" role="switch" id="site" aria-label="Block on this site">
 </header>
 
 <p id="alarm" role="alert" hidden></p>
 
-<button id="broken" aria-expanded="false"><b id="count">0</b><span id="pageCount">blocked on this page</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+<button id="broken" aria-expanded="false">
+    <span class="flow"><span><b id="count">0</b> blocked</span><span><b id="passed">0</b> allowed</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></span>
+    <span class="bar" aria-hidden="true"><i id="share"></i></span>
+    <small id="gradeText" hidden></small>
+</button>
 <div id="detail" hidden>
     <div id="mapBox" hidden>
         <svg id="map" viewBox="0 0 320 208" role="img" aria-label="Who this page talks to"></svg>
@@ -29,27 +32,33 @@
 
 <details id="advanced">
     <summary><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span>Advanced options</span><span id="state" class="pill">…</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-    <button class="item" id="pause"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Allow this site for 10 minutes</button>
+    <h2>This site</h2>
+<button class="item" id="pause"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Allow this site for 10 minutes</button>
 <label><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span><b>Disable JavaScript</b></span><input type="checkbox" role="switch" data-switch="no-scripting" data-field="noScripting"></label>
-<label><svg class="i" aria-hidden="true"><use href="#i-finger"/></svg><span><b>Fingerprint protection</b><small>Turn off if a site draws wrongly</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
-<label><svg class="i" aria-hidden="true"><use href="#i-cookie"/></svg><span><b>Reject cookie banners</b><small id="cookieText">…</small></span><input type="checkbox" role="switch" id="cookies"></label>
 <label><svg class="i" aria-hidden="true"><use href="#i-window"/></svg><span><b>Block pop-ups</b></span><input type="checkbox" role="switch" data-switch="no-popups" data-field="noPopups"></label>
 <label><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span><b>Block large media</b></span><input type="checkbox" role="switch" data-switch="no-large-media" data-field="noLargeMedia"></label>
 <label><svg class="i" aria-hidden="true"><use href="#i-type"/></svg><span><b>Block remote fonts</b></span><input type="checkbox" role="switch" data-switch="no-remote-fonts" data-field="noRemoteFonts"></label>
-<label><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span><b>Turn off cosmetic filtering</b></span><input type="checkbox" role="switch" data-switch="no-cosmetic-filtering" data-field="noCosmeticFiltering"></label>
+<label><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span><b>Cosmetic filtering</b></span><input type="checkbox" role="switch" data-switch="no-cosmetic-filtering" data-field="noCosmeticFiltering" data-invert></label>
+    <h2>This browser</h2>
+<label><svg class="i" aria-hidden="true"><use href="#i-finger"/></svg><span><b>Fingerprint protection</b><small>Also sends Global Privacy Control. Turn off if a site draws wrongly</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
+<label><svg class="i" aria-hidden="true"><use href="#i-cookie"/></svg><span><b>Reject cookie banners</b><small id="cookieText">…</small></span><input type="checkbox" role="switch" id="cookies"></label>
+<label><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span><b>Record browser traffic</b><small>Domain names and sizes, sent to Sluice on this computer</small></span><input type="checkbox" role="switch" id="traffic"></label>
     <section id="sluice">
+    <h2>Network</h2>
 <label><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span><b>WARP</b><small id="warpText">…</small></span><input type="checkbox" role="switch" id="warp"></label>
 <div class="row"><button id="rotate">Change IP</button><button id="bypass">This site without WARP</button></div>
 <label><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span><b>DNS protection</b><small>Every device on this Sluice</small></span><input type="checkbox" role="switch" id="dns"></label>
 <label><svg class="i" aria-hidden="true"><use href="#i-flake"/></svg><span><b>Snowflake</b><small id="flakeText">…</small></span><input type="checkbox" role="switch" id="flake"></label>
     </section>
+    <h2>Tools</h2>
     <div class="tools">
-<button class="item" id="zap"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>Remove an element</button>
-<button class="item" id="pick"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Block an element</button>
+<button class="item" id="zap"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg>Remove element</button>
+<button class="item" id="pick"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Block element</button>
 <button class="item" id="logger"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Request logger</button>
 <button class="item" id="rules"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>My filters</button>
 <button class="item" id="classic"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Classic popup</button>
-<button class="item" id="ubsettings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>All blocker settings</button>
+<button class="item" id="ubsettings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>All settings</button>
+<button class="item" id="speed"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Page speed</button>
 <button class="item" id="panel"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open Sluice</button>
     </div>
     <p class="totals">Blocked by DNS <b id="dnsStats">–</b>, by iBlock <b id="ibStats">–</b></p>
@@ -59,7 +68,6 @@
     <button id="lists">Filter lists</button>
     <button id="settings">Sluice settings</button>
 </nav>
-<footer>If this site looks broken, switch blocking off above</footer>
 
 <script src="js/vapi.js"></script>
 <script src="js/vapi-common.js"></script>

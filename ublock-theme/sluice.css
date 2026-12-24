@@ -2,14 +2,15 @@
 :root { color-scheme: light dark; --bg: #f8f9fa; --card: #fff; --line: #dfe1e5; --ink: #191c20; --muted: #5f6368; --primary: #2456a6; --on-primary: #fff; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111316; --card: #17191d; --line: #2b2e33; --ink: #e3e5e8; --muted: #a9adb4; --primary: #a9c7ff; --on-primary: #08214d; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/20px 'Roboto Flex', system-ui, sans-serif; }
-header { display: flex; align-items: baseline; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+header { display: flex; align-items: baseline; gap: 12px; max-width: 640px; margin: 0 auto; padding: 24px 24px 0; }
 header strong { font-size: 18px; }
 header span, small, dt { color: var(--muted); font-size: 12px; }
 header a { margin-left: auto; }
 header[hidden] { display: none; }
 a { color: var(--primary); }
-main { max-width: 640px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-section { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+main { max-width: 640px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; }
+section { padding: 24px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: 0; padding-top: 0; }
 h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
 label span { display: flex; flex-direction: column; }
@@ -21,6 +22,14 @@ input[role=switch]:checked::after { background: var(--on-primary); transform: tr
 button { margin-top: 12px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--primary); font: inherit; font-weight: 500; cursor: pointer; }
 select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 4px; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; margin: 0 0 4px; }
 dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #message { margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--primary); }
+
+/* Scrollbar sendiri: tipis, netral di tema terang maupun gelap. Jangan tambah scrollbar-width
+   di Chromium, sebab itu mematikan ::-webkit-scrollbar. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 32px; border: 3px solid transparent; border-radius: 8px; background: rgb(127 127 127 / .4); background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgb(127 127 127 / .7); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgb(127 127 127 / .5) transparent; } }

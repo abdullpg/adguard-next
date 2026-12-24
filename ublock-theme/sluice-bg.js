@@ -7,7 +7,7 @@ import { api } from './sluice-api.js';
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
     if ( sender.id !== chrome.runtime.id || !sender.tab || request?.sluice !== 'fp' ) { return; }
     chrome.storage.local.get('sluiceFingerprint', r => {
-        respond(r.sluiceFingerprint === false || µb.getNetFilteringSwitch(sender.tab.url) === false);
+        respond(r.sluiceFingerprint === false || µb.trustedSites.isTrusted(sender.tab.url));
     });
     return true;
 });
@@ -25,7 +25,7 @@ chrome.storage.onChanged.addListener(changes => {
 });
 applyPrivacy();
 chrome.webRequest.onBeforeSendHeaders.addListener(details => {
-    if ( gpc === false || µb.getNetFilteringSwitch(details.url) === false ) { return; }
+    if ( gpc === false || µb.trustedSites.isTrusted(details.url) ) { return; }
     return { requestHeaders: [ ...details.requestHeaders, { name: 'Sec-GPC', value: '1' } ] };
 }, { urls: [ 'http://*/*', 'https://*/*' ] }, [ 'blocking', 'requestHeaders' ]);
 
@@ -44,6 +44,11 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
             respond(true);
         });
         return true;
+    }
+    if ( request?.sluice === 'block' ) {
+        µb.createUserFilters({ filters: `||${request.host}^`, docURL: request.url });
+        respond(true);
+        return;
     }
     if ( request?.sluice === 'allow' ) {
         µb.createUserFilters({ filters: `@@||${request.host}^$domain=${request.domain}`, docURL: request.url });

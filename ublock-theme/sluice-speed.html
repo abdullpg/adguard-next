@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page speed</title>
+<link rel="stylesheet" href="css/sluice.css">
+<link rel="stylesheet" href="css/sluice-speed.css">
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Page speed</h1><p id="page">…</p></div>
+        <button id="again">Measure again</button>
+    </header>
+    <p id="message" role="status"></p>
+    <dl id="summary"></dl>
+    <h2>Slowest domains</h2>
+    <table><thead><tr><th>Domain</th><th>Requests</th><th>Size</th><th>Slowest</th><th>Typical</th><th><span class="sr">Block</span></th></tr></thead><tbody id="hosts"></tbody></table>
+    <h2>Requests</h2>
+    <div class="sort" role="group" aria-label="Order">
+        <button data-sort="duration" aria-pressed="true">Slowest first</button>
+        <button data-sort="start" aria-pressed="false">In load order</button>
+        <button data-sort="size" aria-pressed="false">Largest first</button>
+    </div>
+    <p class="key"><i class="dns"></i>DNS <i class="connect"></i>Connect <i class="wait"></i>Waiting <i class="download"></i>Download <i class="total"></i>Total only</p>
+    <table class="requests"><thead><tr><th>File</th><th>Type</th><th>Size</th><th>Time</th><th>Timeline</th></tr></thead><tbody id="requests"></tbody></table>
+    <p class="note">Read from the browser for the page as it is loaded now. Other domains often hide their breakdown and size, so only the total time shows. Blocked requests never load, so they are not listed.</p>
+</main>
+<script src="js/sluice-speed.js" type="module"></script>
+</body>
+</html>

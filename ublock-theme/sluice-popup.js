@@ -28,7 +28,10 @@ const showSite = async () => {
     $('#host').textContent = web ? page.pageHostname : 'This page cannot be filtered';
     $('#site').checked = web && !page.isTrustedSite;
     $('#site').disabled = $('#pause').disabled = $('#broken').disabled = $('#bypass').disabled = !web;
-    $('#count').textContent = (page.pageCounts?.blocked.any || 0).toLocaleString();
+    const blocked = page.pageCounts?.blocked.any || 0, allowed = page.pageCounts?.allowed?.any || 0;
+    $('#count').textContent = blocked.toLocaleString();
+    $('#passed').textContent = allowed.toLocaleString();
+    $('#share').style.width = `${blocked + allowed ? 100 * blocked / (blocked + allowed) : 0}%`;
     $('#siteText').textContent = !web ? '' : page.isTrustedSite ? 'Blocking is off for this site' : 'Blocking is on for this site';
     const { sluicePauses = {} } = await new Promise(done => chrome.storage.local.get('sluicePauses', done));
     const until = sluicePauses[page.pageURL];
@@ -77,7 +80,8 @@ const drawMap = parties => {
     const blocked = parties.filter(p => p.blocked > 0).length;
     $('#mapText').textContent = parties.length ? `${parties.length} other ${parties.length === 1 ? 'domain' : 'domains'}, ${blocked} blocked` : 'No other domain';
 };
-const GRADE_COLORS = { A: '#15803d', B: '#4d7c0f', C: '#a16207', D: '#c2410c', E: '#b91c1c', F: '#7f1d1d' };
+// Terbaca sebagai teks kecil di tema terang maupun gelap.
+const GRADE_COLORS = { A: '#16a34a', B: '#65a30d', C: '#ca8a04', D: '#ea580c', E: '#ef4444', F: '#ef4444' };
 let show = {};
 const showSiteReport = async () => {
     const r = web && await bg({ sluice: 'site', tabId: page.tabId });
@@ -86,8 +90,8 @@ const showSiteReport = async () => {
     $('#mapBox').hidden = !r || show.sluiceMap === false || r.parties.length === 0;
     $('#alarm').hidden = !r || show.sluiceAlarm === false || r.reads.length === 0;
     if ( !r ) { return; }
-    $('#grade').textContent = r.grade;
-    $('#grade').style.background = GRADE_COLORS[r.grade];
+    $('#grade').textContent = `Grade ${r.grade}`;
+    $('#grade').style.color = GRADE_COLORS[r.grade];
     const trackers = r.parties.filter(p => p.blocked > 0).length;
     $('#gradeText').textContent = `${trackers} trackers blocked${r.fp.length ? `, fingerprinting tried (${r.fp.join(', ')})` : ''}`;
     $('#alarm').textContent = `Another site's script read what you typed before you sent it: ${r.reads.map(x => `${x.script} (${x.field})`).join(', ')}.`;
@@ -107,6 +111,8 @@ chrome.storage.local.get([ 'sluiceCookies', 'sluiceCookiesRejected' ], r => {
 $('#cookies').addEventListener('change', () => chrome.storage.local.set({ sluiceCookies: $('#cookies').checked }, reload));
 
 // --- sidik jari ---
+chrome.storage.local.get('sluiceTraffic', r => { $('#traffic').checked = r.sluiceTraffic !== false; });
+$('#traffic').addEventListener('change', () => chrome.storage.local.set({ sluiceTraffic: $('#traffic').checked }));
 chrome.storage.local.get('sluiceFingerprint', r => { $('#fingerprint').checked = r.sluiceFingerprint !== false; });
 $('#fingerprint').addEventListener('change', () => chrome.storage.local.set({ sluiceFingerprint: $('#fingerprint').checked }, reload));
 
@@ -161,7 +167,7 @@ $('#broken').addEventListener('click', async () => {
 });
 
 // --- Sluice ---
-let warp, split = [], flake;
+let warp, split = [], flake, flakeTimer;
 const pill = (text, tone) => { $('#state').textContent = text; $('#state').className = `pill ${tone}`; };
 // Satu permintaan yang gagal tidak boleh mengosongkan seluruh popup; hanya bagian
 // yang bersangkutan yang dinonaktifkan. 401 berarti belum login.
@@ -184,7 +190,9 @@ const load = async () => {
     $('#dns').checked = status.protection_enabled;
     $('#flake').checked = !!snow?.enabled;
     $('#flake').disabled = snow === null;
-    $('#flakeText').textContent = snow === null ? 'Not available' : !snow.enabled ? 'Off' : !snow.ready ? 'Starting' : `${snow.served} people helped`;
+    $('#flakeText').textContent = snow === null ? 'Not available' : !snow.enabled ? 'Off' : !snow.ready ? 'Starting, about 1 minute' : `${snow.served} people helped`;
+    clearTimeout(flakeTimer);
+    if ( snow?.enabled && !snow.ready ) { flakeTimer = setTimeout(() => load().catch(() => {}), 5000); }
     if ( stats ) { $('#dnsStats').textContent = `${stats.num_blocked_filtering.toLocaleString()} / ${stats.num_dns_queries.toLocaleString()}`; }
     if ( iblock ) { $('#ibStats').textContent = iblock.reduce((a, c) => a + c.blocked, 0).toLocaleString(); }
     const bad = (installed && !w.connected) || system?.local === false || !status.protection_enabled;
@@ -240,15 +248,17 @@ $('#ubsettings').addEventListener('click', () => open('dashboard.html#settings.h
 // Popup asli uBlock: panel dinamis dan lapor masalah filter ada di sana.
 $('#classic').addEventListener('click', () => open(`popup-fenix.html?tabId=${page.tabId}&intab=1`));
 for ( const input of document.querySelectorAll('[data-switch]') ) {
-    input.checked = !!page[input.dataset.field];
+    const invert = 'invert' in input.dataset;
+    input.checked = !!page[input.dataset.field] !== invert;
     input.disabled = !web;
     input.addEventListener('change', async () => {
-        await ub('toggleHostnameSwitch', { name: input.dataset.switch, hostname: page.pageHostname, state: input.checked, persist: true, tabId: page.tabId });
+        await ub('toggleHostnameSwitch', { name: input.dataset.switch, hostname: page.pageHostname, state: input.checked !== invert, persist: true, tabId: page.tabId });
         await reload();
     });
 }
 $('#settings').addEventListener('click', () => open('dashboard.html#sluice.html'));
 $('#panel').addEventListener('click', () => open(url));
+$('#speed').addEventListener('click', () => open(`sluice-speed.html?tabId=${page.tabId}`));
 
 showSite();
 $('#ibStats').textContent = (page.globalBlockedRequestCount || 0).toLocaleString();

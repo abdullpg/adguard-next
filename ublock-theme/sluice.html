@@ -12,29 +12,30 @@
     <p id="message" role="status" hidden></p>
     <section>
         <h2>DNS protection, every device</h2>
-        <label><span><b>Protection</b><small>Turning it off pauses for 30 minutes</small></span><input type="checkbox" role="switch" data-key="protection"></label>
-        <label><span><b>Safe browsing</b><small>Block known malware and phishing domains</small></span><input type="checkbox" role="switch" data-key="safebrowsing"></label>
-        <label><span><b>Parental control</b><small>Block adult domains</small></span><input type="checkbox" role="switch" data-key="parental"></label>
-        <label><span><b>Safe search</b><small>Force safe results on search engines</small></span><input type="checkbox" role="switch" data-key="safesearch"></label>
-        <button id="cache">Clear DNS cache</button>
+        <label><span><b>Protection</b><small>Turning it off pauses for 30 minutes</small></span><input type="checkbox" role="switch" disabled data-key="protection"></label>
+        <label><span><b>Safe browsing</b><small>Block known malware and phishing domains</small></span><input type="checkbox" role="switch" disabled data-key="safebrowsing"></label>
+        <label><span><b>Parental control</b><small>Block adult domains</small></span><input type="checkbox" role="switch" disabled data-key="parental"></label>
+        <label><span><b>Safe search</b><small>Force safe results on search engines</small></span><input type="checkbox" role="switch" disabled data-key="safesearch"></label>
+        <button id="cache" disabled>Clear DNS cache</button>
     </section>
     <section>
         <h2>This browser</h2>
         <label><span><b>Reject cookie banners</b><small>Clicks "reject" for you where a rule exists</small></span><input type="checkbox" role="switch" id="cookies"></label>
-        <label><span><b>Fingerprint protection</b><small>Adds noise to canvas, WebGL and audio; hides CPU and memory</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
+        <label><span><b>Fingerprint protection</b><small>Adds noise to canvas, WebGL and audio; hides CPU and memory; sends Global Privacy Control</small></span><input type="checkbox" role="switch" id="fingerprint"></label>
         <label><span><b>Block third-party cookies</b><small>Some sign-in buttons need them</small></span><input type="checkbox" role="switch" id="cookies3p"></label>
         <label><span><b>Site grade</b><small>A to F on the toolbar icon and in the popup</small></span><input type="checkbox" role="switch" data-local="sluiceGrade"></label>
         <label><span><b>Live page map</b><small>Who the page talks to, in the popup</small></span><input type="checkbox" role="switch" data-local="sluiceMap"></label>
         <label><span><b>Typing alarm</b><small>Warns when another site's script reads your email or password before you send it. It can miss some and raise false alarms</small></span><input type="checkbox" role="switch" data-local="sluiceAlarm"></label>
-        <label><span><b>Keep iBlock history</b><small>Which domains were blocked, on which site, and why</small></span><select id="retention"><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+        <label><span><b>Keep iBlock history</b><small>Which domains were blocked, on which site, and why</small></span><select id="retention" disabled><option value="" selected hidden>…</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
     </section>
     <section>
-        <h2>DNS statistics</h2>
-        <dl><div><dt>Queries</dt><dd id="queries">–</dd></div><div><dt>Blocked</dt><dd id="dnsblocked">–</dd></div></dl>
-    </section>
-    <section>
-        <h2>iBlock statistics</h2>
-        <dl><div><dt>Blocked in this browser</dt><dd id="ibblocked">–</dd></div><div><dt>Last 24 hours</dt><dd id="ibday">–</dd></div></dl>
+        <h2>Statistics</h2>
+        <dl>
+            <div><dt>DNS queries</dt><dd id="queries">–</dd></div>
+            <div><dt>Blocked by DNS</dt><dd id="dnsblocked">–</dd></div>
+            <div><dt>Blocked by iBlock</dt><dd id="ibblocked">–</dd></div>
+            <div><dt>iBlock, 24 hours</dt><dd id="ibday">–</dd></div>
+        </dl>
         <a href="dashboard.html#3p-filters.html" target="_top">Filter lists, my rules and trusted sites</a>
     </section>
 </main>

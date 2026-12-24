@@ -1,0 +1,33 @@
+main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+header { max-width: none; margin: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+h1 { margin: 0; font-size: 20px; font-weight: 500; }
+h2 { margin: 32px 0 8px; font-size: 14px; font-weight: 500; }
+#page, .note, .key { color: var(--muted); }
+#page { margin: 4px 0 0; overflow-wrap: anywhere; }
+#message:empty { display: none; }
+button { margin-top: 0; }
+#summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 24px 0 0; }
+#summary dt { color: var(--muted); font-size: 12px; }
+#summary dd { margin: 4px 0 0; font-size: 24px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); }
+th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+th:not(:first-child):not(:last-child), td:not(:first-child):not(.timeline) { width: 88px; }
+th:first-child { width: 32%; }
+.requests th:last-child { width: 36%; }
+.sort { display: flex; gap: 8px; }
+.sort button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.track { display: block; position: relative; height: 8px; }
+.span { position: absolute; top: 0; bottom: 0; display: flex; overflow: hidden; border-radius: 2px; min-width: 2px; }
+.span i { flex-basis: 0; }
+.span i.total { flex-grow: 1; }
+.key i { display: inline-block; width: 12px; height: 8px; margin: 0 4px 0 12px; border-radius: 2px; }
+.key i:first-child { margin-left: 0; }
+i.dns { background: #0f766e; }
+i.connect { background: #b45309; }
+i.wait { background: #8aa4cc; }
+i.download { background: var(--primary); }
+i.total { background: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+td button { padding: 4px 8px; font-size: 12px; }
+td button:disabled { color: var(--muted); cursor: default; }

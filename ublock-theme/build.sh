@@ -2,13 +2,13 @@
 # Membuat uBlock Origin bertema Sluice dari rilis resmi, untuk ditanam ke binary.
 # uBlock Origin berlisensi GPLv3; LICENSE.txt ikut di dalam arsip.
 set -euo pipefail
-VERSION=1.77.4
+VERSION=1.78.2
 # Versi iBlock sendiri; VERSION di atas adalah rilis uBlock yang dipakai.
-IBLOCK_VERSION=1.3.1
+IBLOCK_VERSION=1.4.0
 # DuckDuckGo autoconsent (MPL-2.0): penolak banner cookie.
 CONSENT_VERSION=19.4.0
 CONSENT_SHA256=fa721331b4af24c296bf0fdb089540e09a2664507b6d2982149dd680aaa1e079
-SHA256=fe5c6ed9c6edfaf0dce1cff875b2629f647be40b8ac571c1a5f8fece8d22e5c4
+SHA256=2473a5c2dea1258df5e509a0ae952d605c970ceaa22170e9e6e3e01fd97a8863
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$ROOT/Adguardhome/internal/home/iblock.zip
 TMP=$(mktemp -d)
@@ -81,9 +81,9 @@ html = page.read_text()
 assert "</body>" in html
 page.write_text(html.replace("</body>", '<script src="js/sluice-report.js" type="module"></script>\n<script src="js/sluice-bg.js" type="module"></script>\n<script src="js/sluice-consent.js" type="module"></script>\n<script src="js/sluice-watch-bg.js" type="module"></script>\n</body>'))
 PY
-cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,-grade,-watch,-watch-bg,-test,}.js "$X/js/"
-cp "$ROOT"/ublock-theme/sluice{,-popup}.css "$X/css/"
-cp "$ROOT"/ublock-theme/sluice{,-popup,-test}.html "$X/"
+cp "$ROOT"/ublock-theme/sluice{-report,-api,-bg,-popup,-consent,-fp,-fp-gate,-deamp,-grade,-watch,-watch-bg,-test,-speed,}.js "$X/js/"
+cp "$ROOT"/ublock-theme/sluice{,-popup,-speed}.css "$X/css/"
+cp "$ROOT"/ublock-theme/sluice{,-popup,-test,-speed}.html "$X/"
 for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-loading}.png; do
   [[ -f $f || $f == *-warn.png ]] || continue
   size=$(basename "$f" .png); size=${size#icon_}; size=${size%%-*}
@@ -91,6 +91,23 @@ for f in "$X"/img/icon_{16,32,64}-warn.png "$X"/img/icon_{16,32,64,128}{,-off,-l
   magick -size 128x128 xc:none -fill "$color" -draw "path 'M64,6 L114,24 L114,62 C114,92 92,112 64,122 C36,112 14,92 14,62 L14,24 Z'" \
     -fill white -draw 'circle 64,40 64,50' -draw 'roundrectangle 54,56 74,94 8,8' -resize "${size}x${size}" "$f"
 done
+# Skrip Sluice memakai modul dalam uBlock. Rilis baru bisa mengubah ekspornya,
+# dan modul yang gagal dimuat mematikan fiturnya tanpa pesan.
+python3 -I - "$X/js" <<'PY'
+import pathlib, re, sys
+js = pathlib.Path(sys.argv[1])
+for f in js.glob("sluice*.js"):
+    for clause, target in re.findall(r"^import\s+([^'\"]+?)\s+from\s+['\"](\./[^'\"]+)['\"]", f.read_text(encoding="utf-8"), re.M):
+        module = (js / target).read_text(encoding="utf-8")
+        named = re.search(r"\{([^}]*)\}", clause)
+        names = [n.split()[0] for n in named[1].split(",") if n.strip()] if named else []
+        exported = " ".join(re.findall(r"^export\s*\{([^}]*)\}", module, re.M)).replace(",", " ").split()
+        missing = [n for n in names if n not in exported
+                   and not re.search(rf"^export\b[^\n]*?\b{n}\b", module, re.M)]
+        if not clause.startswith(("{", "*")) and not re.search(r"^export default\b", module, re.M):
+            missing.append("default")
+        assert not missing, f"{f.name}: {target} tidak lagi mengekspor {missing}"
+PY
 rm -f "$OUT"
 (cd "$X" && zip -qr "$OUT" .)
 echo "$OUT"

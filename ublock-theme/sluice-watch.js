@@ -3,6 +3,8 @@
 // Nama sinyalnya acak, jadi situs tidak bisa memalsukan atau membungkamnya.
 // ponytail: skrip yang memakai FormData atau skrip inline tidak terlihat; ini
 // alarm, bukan pengaman.
+// Halaman ramai melebihi 250 entri bawaan; dipakai halaman "Page speed".
+performance.setResourceTimingBufferSize(1000);
 const watch = signal => {
     const send = dispatchEvent.bind(window);
     const Signal = CustomEvent;
