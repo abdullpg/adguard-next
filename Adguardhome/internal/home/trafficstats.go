@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,12 +25,16 @@ const (
 	// trafficInterval is how often byte counters are sampled.
 	trafficInterval = 5 * time.Second
 
+	// liveInterval is how often the current rate is measured.  These samples
+	// are not kept, so the history stays small.
+	liveInterval = time.Second
+
 	// warpInterval is how often `warp-cli tunnel stats` is read.
-	warpInterval = 30 * time.Second
+	warpInterval = 10 * time.Second
 
 	// trafficKeep and warpKeep keep about one hour of samples in memory.
 	trafficKeep = 720
-	warpKeep    = 120
+	warpKeep    = 360
 )
 
 // byteSample is one reading of the interface byte counters.
@@ -101,19 +106,19 @@ func alerts(resp *trafficResp) []string {
 	out := []string{}
 
 	if !resp.WarpPresent {
-		out = append(out, "WARP tidak aktif: interface CloudflareWARP tidak ada.")
+		out = append(out, "WARP is not connected, so there is no tunnel traffic to show.")
 	}
 
 	if resp.Uplink == "" {
-		out = append(out, "Interface fisik tidak terbaca. Cek koneksi jaringan.")
+		out = append(out, "The network card cannot be read. Check your network connection.")
 	}
 
 	if resp.Warp != nil {
 		if resp.Warp.LatencyMs > alertLatencyMs {
-			out = append(out, fmt.Sprintf("Latensi WARP tinggi: %.0f ms.", resp.Warp.LatencyMs))
+			out = append(out, fmt.Sprintf("WARP latency is high: %.0f ms.", resp.Warp.LatencyMs))
 		}
 		if resp.Warp.LossPct > alertLossPct {
-			out = append(out, fmt.Sprintf("Estimasi loss WARP tinggi: %.2f%%.", resp.Warp.LossPct))
+			out = append(out, fmt.Sprintf("Estimated WARP loss is high: %.2f%%.", resp.Warp.LossPct))
 		}
 	}
 
@@ -125,7 +130,9 @@ func alerts(resp *trafficResp) []string {
 type trafficSampler struct {
 	mu        sync.Mutex
 	bytes     []byteSample
+	live      [2]byteSample
 	warp      []warpSample
+	problems  []string
 	startOnce sync.Once
 
 	// rev increases with every stored sample, so stream clients know when to refetch.
@@ -175,52 +182,6 @@ const (
 // of the process, so its goroutine does not need to be stopped.
 var trafficStats = &trafficSampler{}
 
-// defaultIface returns the interface of the default IPv4 route, or an empty
-// string if there is none.  It reads /proc/net/route, so it needs no tools.
-func defaultIface() (name string) {
-	b, err := os.ReadFile("/proc/net/route")
-	if err != nil {
-		return ""
-	}
-
-	lines := strings.Split(string(b), "\n")
-	for _, line := range lines[1:] {
-		fields := strings.Fields(line)
-		if len(fields) > 1 && fields[1] == "00000000" {
-			return fields[0]
-		}
-	}
-
-	return ""
-}
-
-// readIfaceBytes returns the rx and tx byte counters of an interface.
-func readIfaceBytes(name string) (rx, tx uint64, ok bool) {
-	base := filepath.Join("/sys/class/net", name, "statistics")
-
-	rxb, err := os.ReadFile(filepath.Join(base, "rx_bytes"))
-	if err != nil {
-		return 0, 0, false
-	}
-
-	txb, err := os.ReadFile(filepath.Join(base, "tx_bytes"))
-	if err != nil {
-		return 0, 0, false
-	}
-
-	rx, err = strconv.ParseUint(strings.TrimSpace(string(rxb)), 10, 64)
-	if err != nil {
-		return 0, 0, false
-	}
-
-	tx, err = strconv.ParseUint(strings.TrimSpace(string(txb)), 10, 64)
-	if err != nil {
-		return 0, 0, false
-	}
-
-	return rx, tx, true
-}
-
 // parseLeadingNumber reads a number such as "52ms", "0.02%", or "72s".  It
 // returns 0 if the value has another shape.
 func parseLeadingNumber(s string) (v float64) {
@@ -237,11 +198,11 @@ func parseLeadingNumber(s string) (v float64) {
 	return v
 }
 
-// sampleBytes reads the byte counters of the WARP interface and the default
+// readBytes reads the byte counters of the WARP interface and the default
 // interface.  The default interface is the physical link, so its counters also
 // include LAN traffic.
-func (t *trafficSampler) sampleBytes(now time.Time) {
-	s := byteSample{at: now}
+func readBytes(now time.Time) (s byteSample) {
+	s = byteSample{at: now}
 
 	if rx, tx, ok := readIfaceBytes(warpIfaceName); ok {
 		s.warpOK, s.warpRx, s.warpTx = true, rx, tx
@@ -252,6 +213,22 @@ func (t *trafficSampler) sampleBytes(now time.Time) {
 			s.upName, s.upOK, s.upRx, s.upTx = up, true, rx, tx
 		}
 	}
+
+	return s
+}
+
+// pushLive keeps the last two readings, from which the current rate comes.
+func (t *trafficSampler) pushLive(s byteSample) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.live[0], t.live[1] = t.live[1], s
+	t.rev.Add(1)
+}
+
+// sampleBytes adds one reading to the history.
+func (t *trafficSampler) sampleBytes(now time.Time) {
+	s := readBytes(now)
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -418,6 +395,16 @@ func (t *trafficSampler) save() {
 	_ = os.Rename(tmp, t.path)
 }
 
+// checkProblems refreshes the platform checks shown as alerts.
+func (t *trafficSampler) checkProblems() {
+	p := warpProblems()
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.problems = p
+}
+
 func (t *trafficSampler) run() {
 	ctx := context.Background()
 
@@ -427,19 +414,26 @@ func (t *trafficSampler) run() {
 	wt := time.NewTicker(warpInterval)
 	defer wt.Stop()
 
+	lt := time.NewTicker(liveInterval)
+	defer lt.Stop()
+
 	st := time.NewTicker(trafficSaveInterval)
 	defer st.Stop()
 
 	t.sampleBytes(time.Now())
+	t.checkProblems()
 	if s, ok := sampleWarp(ctx); ok {
 		t.pushWarp(s)
 	}
 
 	for {
 		select {
+		case now := <-lt.C:
+			t.pushLive(readBytes(now))
 		case now := <-bt.C:
 			t.sampleBytes(now)
 		case <-wt.C:
+			t.checkProblems()
 			if s, ok := sampleWarp(ctx); ok {
 				t.pushWarp(s)
 			}
@@ -457,6 +451,24 @@ func deltaRate(prev, cur uint64, dt float64) float64 {
 	}
 
 	return float64(cur-prev) / dt
+}
+
+// pointBetween returns the rates between two readings.
+func pointBetween(prev, cur byteSample) (p trafficPoint) {
+	dt := cur.at.Sub(prev.at).Seconds()
+	p = trafficPoint{At: cur.at.UnixMilli()}
+
+	if prev.warpOK && cur.warpOK {
+		p.WarpRxBps = deltaRate(prev.warpRx, cur.warpRx, dt)
+		p.WarpTxBps = deltaRate(prev.warpTx, cur.warpTx, dt)
+	}
+
+	if prev.upOK && cur.upOK && prev.upName == cur.upName {
+		p.UpRxBps = deltaRate(prev.upRx, cur.upRx, dt)
+		p.UpTxBps = deltaRate(prev.upTx, cur.upTx, dt)
+	}
+
+	return p
 }
 
 // snapshot builds the response from the samples.
@@ -483,24 +495,25 @@ func (t *trafficSampler) snapshot() (resp *trafficResp) {
 
 	for i := 1; i < len(t.bytes); i++ {
 		prev, cur := t.bytes[i-1], t.bytes[i]
-		dt := cur.at.Sub(prev.at).Seconds()
-		p := trafficPoint{At: cur.at.UnixMilli()}
-
-		if prev.warpOK && cur.warpOK {
-			p.WarpRxBps = deltaRate(prev.warpRx, cur.warpRx, dt)
-			p.WarpTxBps = deltaRate(prev.warpTx, cur.warpTx, dt)
+		// The saved history may hold samples from before a restart or a sleep.
+		// Those are not the last hour, and a gap is not a sampling interval.
+		gap := cur.at.Sub(prev.at)
+		if gap > 3*trafficInterval || t.bytes[len(t.bytes)-1].at.Sub(cur.at) > time.Hour {
+			continue
 		}
 
-		if prev.upOK && cur.upOK && prev.upName == cur.upName {
-			p.UpRxBps = deltaRate(prev.upRx, cur.upRx, dt)
-			p.UpTxBps = deltaRate(prev.upTx, cur.upTx, dt)
-		}
-
-		resp.History = append(resp.History, p)
+		resp.History = append(resp.History, pointBetween(prev, cur))
 	}
 
 	if n := len(resp.History); n > 0 {
 		resp.Current = resp.History[n-1]
+	}
+
+	// The live readings are newer than the history.
+	if prev, cur := t.live[0], t.live[1]; !prev.at.IsZero() {
+		resp.Current = pointBetween(prev, cur)
+		resp.Uplink, resp.WarpPresent = cur.upName, cur.warpOK
+		resp.Totals = trafficTotals{WarpRx: cur.warpRx, WarpTx: cur.warpTx, UpRx: cur.upRx, UpTx: cur.upTx}
 	}
 
 	for _, s := range t.warp {
@@ -514,12 +527,21 @@ func (t *trafficSampler) snapshot() (resp *trafficResp) {
 		})
 	}
 
-	if n := len(resp.WarpHistory); n > 0 {
+	// An old reading says nothing about a tunnel which is down now.
+	if n := len(resp.WarpHistory); n > 0 && resp.WarpPresent &&
+		time.Since(t.warp[n-1].at) <= 3*warpInterval {
 		latest := resp.WarpHistory[n-1]
 		resp.Warp = &latest
 	}
 
+	// The platform checks name the cause, so they replace the generic message.
 	resp.Alerts = alerts(resp)
+	if slices.ContainsFunc(t.problems, func(p string) bool { return strings.Contains(p, "WARP") }) {
+		resp.Alerts = slices.DeleteFunc(resp.Alerts, func(a string) bool {
+			return strings.HasPrefix(a, "WARP is not connected")
+		})
+	}
+	resp.Alerts = append(resp.Alerts, t.problems...)
 
 	return resp
 }

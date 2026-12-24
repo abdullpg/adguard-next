@@ -55,15 +55,15 @@ func processAccessClients(
 				return fmt.Errorf("value %q at index %d: bad ip, cidr, or clientid", s, i)
 			}
 
-			clientIDs.Add(s)
+			clientIDs.Add(strings.ToLower(s))
 		}
 	}
 
 	return nil
 }
 
-// newAccessCtx creates a new accessCtx.
-func newAccessCtx(allowed, blocked, blockedHosts []string) (a *accessManager, err error) {
+// newAccessManager creates a new *accessManager.
+func newAccessManager(allowed, blocked, blockedHosts []string) (a *accessManager, err error) {
 	a = &accessManager{
 		allowedIPs: container.NewMapSet[netip.Addr](),
 		blockedIPs: container.NewMapSet[netip.Addr](),
@@ -105,12 +105,13 @@ func newAccessCtx(allowed, blocked, blockedHosts []string) (a *accessManager, er
 	return a, nil
 }
 
-// allowlistMode returns true if this *accessCtx is in the allowlist mode.
+// allowlistMode returns true if this *accessManager is in the allowlist mode.
 func (a *accessManager) allowlistMode() (ok bool) {
 	return a.allowedIPs.Len() != 0 || a.allowedClientIDs.Len() != 0 || len(a.allowedNets) != 0
 }
 
-// isBlockedClientID returns true if the ClientID should be blocked.
+// isBlockedClientID returns true if the ClientID should be blocked.  The check
+// is case-insensitive and considers the allowlist mode if enabled.
 func (a *accessManager) isBlockedClientID(id string) (ok bool) {
 	allowlistMode := a.allowlistMode()
 	if id == "" {
@@ -118,6 +119,8 @@ func (a *accessManager) isBlockedClientID(id string) (ok bool) {
 		// default.
 		return allowlistMode
 	}
+
+	id = strings.ToLower(id)
 
 	if allowlistMode {
 		return !a.allowedClientIDs.Has(id)
@@ -189,8 +192,9 @@ func (s *Server) handleAccessList(w http.ResponseWriter, r *http.Request) {
 }
 
 // validateAccessSet checks the internal accessListJSON lists.  To search for
-// duplicates, we cannot compare the new stringutil.Set and []string, because
-// creating a set for a large array can be an unnecessary algorithmic complexity
+// duplicates, we cannot compare the new [container.MapSet] and []string,
+// because creating a set for a large array can be an unnecessary algorithmic
+// complexity.  list must not be nil.
 func validateAccessSet(list *accessListJSON) (err error) {
 	allowed, err := validateStrUniq(list.AllowedClients)
 	if err != nil {
@@ -218,16 +222,29 @@ func validateAccessSet(list *accessListJSON) (err error) {
 	)
 }
 
-// validateStrUniq returns an informative error if clients are not unique.
-func validateStrUniq(clients []string) (m *container.MapSet[string], err error) {
+// validateStrUniq returns an informative error if strs are not unique.  It
+// performs a case-insensitive check and returns a map set of the unique
+// lowercased strings.  If any elements of strs has a % character, the part
+// before it is lowercased separately from the part after it.  Duplicate values
+// are reported in their original casing.
+func validateStrUniq(strs []string) (m *container.MapSet[string], err error) {
 	var dup []string
+	var loweredStr string
+
 	m = container.NewMapSet[string]()
-	for _, client := range clients {
-		if m.Has(client) {
-			dup = append(dup, client)
+	for _, str := range strs {
+		cli, zone, ok := strings.Cut(str, "%")
+		if ok {
+			loweredStr = strings.ToLower(cli) + "%" + zone
+		} else {
+			loweredStr = strings.ToLower(cli)
 		}
 
-		m.Add(client)
+		if m.Has(loweredStr) {
+			dup = append(dup, str)
+		}
+
+		m.Add(loweredStr)
 	}
 
 	if len(dup) != 0 {
@@ -244,7 +261,7 @@ func (s *Server) handleAccessSet(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	l := s.logger
 
-	list := &accessListJSON{}
+	list := accessListJSON{}
 	err := json.NewDecoder(r.Body).Decode(&list)
 	if err != nil {
 		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "decoding request: %s", err)
@@ -252,7 +269,7 @@ func (s *Server) handleAccessSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = validateAccessSet(list)
+	err = validateAccessSet(&list)
 	if err != nil {
 		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "%s", err)
 
@@ -260,9 +277,9 @@ func (s *Server) handleAccessSet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var a *accessManager
-	a, err = newAccessCtx(list.AllowedClients, list.DisallowedClients, list.BlockedHosts)
+	a, err = newAccessManager(list.AllowedClients, list.DisallowedClients, list.BlockedHosts)
 	if err != nil {
-		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "creating access ctx: %s", err)
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "creating access manager: %s", err)
 
 		return
 	}
@@ -283,5 +300,6 @@ func (s *Server) handleAccessSet(w http.ResponseWriter, r *http.Request) {
 	s.conf.AllowedClients = list.AllowedClients
 	s.conf.DisallowedClients = list.DisallowedClients
 	s.conf.BlockedHosts = list.BlockedHosts
-	s.access = a
+
+	s.access.Store(a)
 }

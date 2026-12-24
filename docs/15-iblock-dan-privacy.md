@@ -2,7 +2,7 @@
 
 ## iBlock
 
-Ekstensi uBlock Origin 1.77.4 yang diberi nama dan tampilan Sluice, ditambah integrasi dengan server.
+Ekstensi uBlock Origin 1.78.2 yang diberi nama dan tampilan Sluice, ditambah integrasi dengan server.
 Tertanam di binary (`Adguardhome/internal/home/iblock.zip`).
 
 ### Memasang di Brave
@@ -61,13 +61,22 @@ Ekstensi tidak memperbarui diri. Setelah dibangun ulang: unduh lagi, ekstrak, te
 - Server menolak `Content-Type` pada permintaan tanpa isi.
 
 ## Halaman Privacy
-- **Leak check**: WARP, DNS sistem, kunci DNS adapter baru, alamat yang dikecualikan.
+- **Is everything going through Sluice?**: WARP, DNS sistem dan adapter internet, kunci DNS adapter baru,
+  secure DNS tiap browser (hanya Windows: dibaca dari `Local State`), laporan iBlock terakhir, alamat yang dikecualikan.
 - **Check a site**: membedakan blokir Sluice, blokir operator, dan penolakan dari situs.
 - **Snowflake**: relay untuk pengguna Tor yang disensor, tidak pernah menjadi exit. Mati bawaan.
 
 ## Kunci DNS sistem
 `/etc/NetworkManager/conf.d/90-sluice-dns.conf`. Membatalkan: hapus berkas itu, lalu
 `systemctl reload NetworkManager`.
+
+Di Windows kuncinya adalah aturan NRPT `.` ke `127.0.0.1` dan `::1`
+(lihat: `Get-DnsClientNrptRule`).
+
+## Halaman Traffic dan kuota
+Angkanya berasal dari penghitung adapter, jadi trafik lokal (misalnya AudioRelay lewat tethering USB)
+ikut terhitung walau tidak memotong kuota. Sluice hanya menangani DNS: batas kecepatan per perangkat
+harus diatur di router atau hotspot.
 
 ## API tambahan
 Semua butuh login kecuali `POST /control/iblock/report` (token, hanya dari mesin ini).

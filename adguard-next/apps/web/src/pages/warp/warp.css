@@ -85,7 +85,5 @@
   min-width: 0;
 }
 
-/* Pengaturan WARP: kolom selebar formulir. Hanya di halaman yang memuat split tunnel. */
-.page:has(.split-desc) .card {
-  max-width: 880px;
-}
+
+.split-order { margin: 0 0 16px; padding-left: 20px; color: var(--on-surface-variant); font-size: 14px; line-height: 1.6; }

@@ -131,7 +131,7 @@ func (iface *dhcpInterfaceV4) handleDiscover(
 	iface.common.indexMu.Lock()
 	defer iface.common.indexMu.Unlock()
 
-	now := iface.clock.Now()
+	now := iface.common.clock.Now()
 
 	lease, hasLease := iface.common.leases[mk]
 	if hasLease {
@@ -186,7 +186,7 @@ func (iface *dhcpInterfaceV4) handleRequest(
 	case hasReqIP && !reqIP.IsUnspecified():
 		// Requested IP address option MUST be filled in with client's notion of
 		// its previously assigned address.
-		if !iface.subnet.Contains(reqIP) {
+		if !iface.common.subnet.Contains(reqIP) {
 			// If the DHCP server detects that the client is on the wrong net
 			// then the server SHOULD send a DHCPNAK message to the client.
 			l.DebugContext(ctx, "declining init-reboot request", "requestedip", reqIP)
@@ -201,7 +201,7 @@ func (iface *dhcpInterfaceV4) handleRequest(
 		// MUST NOT be filled in, 'ciaddr' MUST be filled in with client's
 		// notion of its previously assigned address.
 		ip, ok := netip.AddrFromSlice(req.ClientIP.To4())
-		if !ok || !iface.subnet.Contains(ip) {
+		if !ok || !iface.common.subnet.Contains(ip) {
 			l.DebugContext(ctx, "skipping renew request", "clientip", ip)
 
 			return
@@ -355,7 +355,7 @@ func (iface *dhcpInterfaceV4) handleRenew(
 	// get an already-expired one.
 	//
 	// See https://datatracker.ietf.org/doc/html/rfc2131#section-4.3.2.
-	lease.setExpiry(iface.clock.Now().Add(iface.common.leaseTTL))
+	lease.setExpiry(iface.common.clock.Now().Add(iface.common.leaseTTL))
 
 	iface.updateAndRespond(ctx, l, fd, req, idOpt, lease)
 }
@@ -366,7 +366,7 @@ func (iface *dhcpInterfaceV4) handleDecline(ctx context.Context, req *layers.DHC
 	l := iface.common.logger
 
 	reqIP, hasReqIP := requestedIPv4(req)
-	if !hasReqIP || !iface.subnet.Contains(reqIP) {
+	if !hasReqIP || !iface.common.subnet.Contains(reqIP) {
 		l.DebugContext(ctx, "skipping decline message", "requested_ip", reqIP)
 
 		return
@@ -382,7 +382,7 @@ func (iface *dhcpInterfaceV4) handleDecline(ctx context.Context, req *layers.DHC
 
 	l.WarnContext(ctx, "lease reported to be unavailable", "ip", lease.IP)
 
-	err := iface.common.blockLease(ctx, lease, iface.clock.Now())
+	err := iface.common.blockLease(ctx, lease, iface.common.clock.Now())
 	if err != nil {
 		l.ErrorContext(ctx, "blocking lease", slogutil.KeyError, err)
 	}
@@ -404,7 +404,7 @@ func (iface *dhcpInterfaceV4) handleRelease(ctx context.Context, req *layers.DHC
 
 	ip, ok := netip.AddrFromSlice(req.ClientIP.To4())
 
-	if !ok || !iface.subnet.Contains(ip) {
+	if !ok || !iface.common.subnet.Contains(ip) {
 		l.DebugContext(ctx, "skipping release message", "clientip", ip)
 
 		return

@@ -1,6 +1,6 @@
 import { For, Show } from 'solid-js';
 import { Icon } from '../../Icon/Icon';
-import { DESTINATIONS, GROUPS, type Destination } from './destinations';
+import { DESTINATIONS, GROUPS, menuOf, type Destination } from './destinations';
 import './Nav.css';
 
 type Props = {
@@ -22,14 +22,14 @@ const Item = (props: { dest: Destination; current: string; onNavigate: (id: stri
     type="button"
     class="nav-item"
     data-group={props.dest.group}
-    title={props.dest.hint ? `${props.dest.label}: ${props.dest.hint}` : props.dest.label}
-    aria-current={props.current === props.dest.id ? 'page' : undefined}
+    title={props.dest.menu ?? (props.dest.hint ? `${props.dest.label}: ${props.dest.hint}` : props.dest.label)}
+    aria-current={menuOf(props.current)?.id === props.dest.id ? 'page' : undefined}
     onClick={() => props.onNavigate(props.dest.id)}
   >
     <span class="nav-item__pill">
       <Icon name={props.dest.icon} size={20} />
     </span>
-    <span class="nav-item__label">{props.dest.label}</span>
+    <span class="nav-item__label">{props.dest.menu ?? props.dest.label}</span>
   </button>
 );
 
@@ -46,7 +46,7 @@ export const NavItems = (props: Props) => {
     <Show
       when={props.inline}
       fallback={
-        <For each={props.bar ? DESTINATIONS.filter((d) => d.bar) : DESTINATIONS}>
+        <For each={props.bar ? DESTINATIONS.filter((d) => d.bar) : DESTINATIONS.filter((d) => !d.parent)}>
           {(dest) => <Item dest={dest} current={props.current} onNavigate={props.onNavigate} />}
         </For>
       }
@@ -55,7 +55,7 @@ export const NavItems = (props: Props) => {
         {(group) => (
           <section class="nav-group">
             <h2 class="nav-group__title">{group.label}</h2>
-            <For each={DESTINATIONS.filter((d) => d.group === group.id)}>
+            <For each={DESTINATIONS.filter((d) => d.group === group.id && !d.parent)}>
               {(dest) => <Item dest={dest} current={props.current} onNavigate={props.onNavigate} />}
             </For>
           </section>

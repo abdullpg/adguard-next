@@ -53,3 +53,9 @@ Sluice adalah turunan AdGuard Home (GPL-3.0). Pertahankan `Adguardhome/LICENSE.t
 
 ## Repositori
 Folder `sluice/` adalah repositori git tersendiri (cabang `main`), tanpa riwayat upstream AdGuard Home. Riwayat klon upstream (4.611 commit, remote `AdguardTeam/Adguardhome`) disimpan utuh di `Adguardhome/.git.upstream/` dan tidak di-commit. Untuk memakainya lagi: `git --git-dir=Adguardhome/.git.upstream --work-tree=Adguardhome log`. `uBlock/`, `form-lab/`, dan folder mockup desain tidak ikut repositori.
+
+## Windows
+
+`release.sh` menghasilkan `sluice_<tag>_windows_<arch>.tar.gz` (isi: `AdGuardHome.exe`). Belum ada
+pemasang otomatis. Memperbarui instalasi yang sudah ada: hentikan service `AdGuardHome`, cadangkan
+`C:\\Program Files\\Sluice\\AdGuardHome.exe`, ganti dengan yang baru, jalankan lagi.

@@ -131,12 +131,6 @@ type jsonDNSConfig struct {
 type jsonUpstreamMode string
 
 const (
-	// jsonUpstreamModeEmpty is the default value on frontend, it is used as
-	// jsonUpstreamModeLoadBalance mode.
-	//
-	// Deprecated: Use jsonUpstreamModeLoadBalance instead.
-	jsonUpstreamModeEmpty jsonUpstreamMode = ""
-
 	jsonUpstreamModeLoadBalance jsonUpstreamMode = "load_balance"
 	jsonUpstreamModeParallel    jsonUpstreamMode = "parallel"
 	jsonUpstreamModeFastestAddr jsonUpstreamMode = "fastest_addr"
@@ -176,15 +170,18 @@ func (s *Server) getDNSConfig(ctx context.Context) (c *jsonDNSConfig) {
 	localPTRUpstreams := stringutil.CloneSliceOrEmpty(s.conf.LocalPTRResolvers)
 
 	var upstreamMode jsonUpstreamMode
-	switch s.conf.UpstreamMode {
+	switch m := s.conf.UpstreamMode; m {
 	case proxy.UpstreamModeLoadBalance:
-		// TODO(d.kolyshev): Support jsonUpstreamModeLoadBalance on frontend
-		// instead of jsonUpstreamModeEmpty.
-		upstreamMode = jsonUpstreamModeEmpty
+		upstreamMode = jsonUpstreamModeLoadBalance
 	case proxy.UpstreamModeParallel:
 		upstreamMode = jsonUpstreamModeParallel
 	case proxy.UpstreamModeFastestAddr:
 		upstreamMode = jsonUpstreamModeFastestAddr
+	default:
+		// TODO(a.garipov):  Remove or replace with a panic once the
+		// configuration file is properly validated.
+		s.logger.WarnContext(ctx, "bad upstream mode; using load balance", "mode", m)
+		upstreamMode = jsonUpstreamModeLoadBalance
 	}
 
 	defPTRUps, err := s.defaultLocalPTRUpstreams(ctx)
@@ -269,13 +266,24 @@ func (req *jsonDNSConfig) checkUpstreamMode() (err error) {
 
 	switch um := *req.UpstreamMode; um {
 	case
-		jsonUpstreamModeEmpty,
 		jsonUpstreamModeLoadBalance,
 		jsonUpstreamModeParallel,
 		jsonUpstreamModeFastestAddr:
 		return nil
 	default:
 		return fmt.Errorf("upstream_mode: incorrect value %q", um)
+	}
+}
+
+// newValidationUpstreamOptions returns a new [upstream.Options] used for
+// upstream configuration validation.
+//
+// TODO(e.burkov):  Make sure the options aren't mutated in the [proxy] and
+// [upstream] packages, and replace the function with a global variable to
+// reduce allocations.
+func newValidationUpstreamOptions() (opts *upstream.Options) {
+	return &upstream.Options{
+		Logger: slogutil.NewDiscardLogger(),
 	}
 }
 
@@ -289,11 +297,18 @@ func (req *jsonDNSConfig) validate(
 	ownAddrs addrPortSet,
 	sysResolvers SystemResolvers,
 	privateNets netutil.SubnetSet,
+	curUpstreamFile string,
 	curCacheSize uint32,
 ) (err error) {
 	defer func() { err = errors.Annotate(err, "validating dns config: %w") }()
 
 	err = req.validateUpstreamDNSServers(ctx, l, ownAddrs, sysResolvers, privateNets)
+	if err != nil {
+		// Don't wrap the error since it's informative enough as is.
+		return err
+	}
+
+	err = req.validateUpstreamDNSFile(curUpstreamFile)
 	if err != nil {
 		// Don't wrap the error since it's informative enough as is.
 		return err
@@ -389,9 +404,7 @@ func (req *jsonDNSConfig) checkPrivateRDNS(
 		ownAddrs,
 		sysResolvers,
 		privateNets,
-		&upstream.Options{
-			Logger: slogutil.NewDiscardLogger(),
-		},
+		newValidationUpstreamOptions(),
 	)
 	err = errors.WithDeferred(err, uc.Close())
 	if err != nil {
@@ -411,12 +424,9 @@ func (req *jsonDNSConfig) validateUpstreamDNSServers(
 	privateNets netutil.SubnetSet,
 ) (err error) {
 	var uc *proxy.UpstreamConfig
-	opts := &upstream.Options{
-		Logger: slogutil.NewDiscardLogger(),
-	}
 
 	if req.Upstreams != nil {
-		uc, err = proxy.ParseUpstreamsConfig(*req.Upstreams, opts)
+		uc, err = proxy.ParseUpstreamsConfig(*req.Upstreams, newValidationUpstreamOptions())
 		err = errors.WithDeferred(err, uc.Close())
 		if err != nil {
 			return fmt.Errorf("upstream servers: %w", err)
@@ -436,11 +446,49 @@ func (req *jsonDNSConfig) validateUpstreamDNSServers(
 	}
 
 	if req.Fallbacks != nil {
-		uc, err = proxy.ParseUpstreamsConfig(*req.Fallbacks, opts)
+		uc, err = proxy.ParseUpstreamsConfig(*req.Fallbacks, newValidationUpstreamOptions())
 		err = errors.WithDeferred(err, uc.Close())
 		if err != nil {
 			return fmt.Errorf("fallback servers: %w", err)
 		}
+	}
+
+	return nil
+}
+
+// errBadUpstreamFile is returned when the upstream DNS file is missing, empty,
+// or contains invalid upstream servers.
+const errBadUpstreamFile errors.Error = "bad upstream_dns_file"
+
+// validateUpstreamDNSFile returns an error if the upstream DNS file specified
+// in req is not a valid upstream DNS file.  It skips the validation if the
+// field of req is not specified, empty, or contains the current value.
+//
+// The file is read again during reconfiguration, so this is a best-effort check
+// only and doesn't avoid TOCTOU until the server's restart.  See TODOs at
+// [Server.Reconfigure].
+func (req *jsonDNSConfig) validateUpstreamDNSFile(current string) (err error) {
+	switch {
+	case
+		req.UpstreamsFile == nil,
+		*req.UpstreamsFile == "",
+		*req.UpstreamsFile == current:
+		return nil
+	default:
+		// Go on.
+	}
+
+	upstreams, err := upstreamsFromFile(*req.UpstreamsFile)
+	if err != nil || len(upstreams) == 0 {
+		// Don't return the error, since it may contain data from the file.
+		return errBadUpstreamFile
+	}
+
+	conf, err := proxy.ParseUpstreamsConfig(upstreams, newValidationUpstreamOptions())
+	err = errors.WithDeferred(err, conf.Close())
+	if err != nil {
+		// Don't return the error, since it may contain data from the file.
+		return errBadUpstreamFile
 	}
 
 	return nil
@@ -552,21 +600,26 @@ func (s *Server) handleSetConfig(w http.ResponseWriter, r *http.Request) {
 	// TODO(e.burkov):  Consider prebuilding this set on startup.
 	ourAddrs, err := s.conf.ourAddrsSet(ctx, s.logger)
 	if err != nil {
+		const errMsg = "getting our addresses: %s"
 		// TODO(e.burkov):  Put into openapi.
-		aghhttp.ErrorAndLog(
-			ctx,
-			l,
-			r,
-			w,
-			http.StatusInternalServerError,
-			"getting our addresses: %s",
-			err,
-		)
+		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusInternalServerError, errMsg, err)
 
 		return
 	}
 
-	err = req.validate(ctx, s.logger, ourAddrs, s.sysResolvers, s.privateNets, s.conf.CacheSize)
+	// TODO(e.burkov):  Investigate, if there are other fields requiring
+	// protection by [Server.serverLock].
+	var cacheSize uint32
+	var upsFile string
+	func() {
+		s.serverLock.RLock()
+		defer s.serverLock.RUnlock()
+
+		cacheSize = s.conf.CacheSize
+		upsFile = s.conf.UpstreamDNSFileName
+	}()
+
+	err = req.validate(ctx, s.logger, ourAddrs, s.sysResolvers, s.privateNets, upsFile, cacheSize)
 	if err != nil {
 		aghhttp.ErrorAndLog(ctx, l, r, w, http.StatusBadRequest, "%s", err)
 
@@ -620,7 +673,7 @@ func (s *Server) setConfig(dc *jsonDNSConfig) (shouldRestart bool) {
 // Panics in case of invalid value.
 func mustParseUpstreamMode(mode jsonUpstreamMode) (um proxy.UpstreamMode) {
 	switch mode {
-	case jsonUpstreamModeEmpty, jsonUpstreamModeLoadBalance:
+	case jsonUpstreamModeLoadBalance:
 		return proxy.UpstreamModeLoadBalance
 	case jsonUpstreamModeParallel:
 		return proxy.UpstreamModeParallel

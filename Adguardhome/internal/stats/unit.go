@@ -447,7 +447,12 @@ func (s *StatsCtx) dataFromUnits(units []*unitDB, curID uint32) (resp *StatsResp
 		TopClients:            topsCollector(units, maxClients, nil, topClientPairs(s)),
 	}
 
-	s.fillCollectedStats(resp, units, curID)
+	// Days start at local midnight, while curID counts hours from the Unix
+	// epoch in UTC.
+	//
+	// ponytail: zones with a half-hour offset are cut at the full hour.
+	_, offset := time.Now().Zone()
+	s.fillCollectedStats(resp, units, uint32(int(curID)+offset/3600))
 
 	// Total counters:
 	sum := unitDB{

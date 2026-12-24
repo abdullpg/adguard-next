@@ -1,11 +1,10 @@
 import { describeSeries } from '../../app/chartSummary';
 import { For, Index, Show, createMemo, createSignal } from 'solid-js';
-import { Banner, Card, Chip, ListItem, Skeleton, StaleNote } from '@adguard/ui';
+import { Banner, Card, Chip, Skeleton, StaleNote } from '@adguard/ui';
 import { api, type Performance } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 import { onStreamChange, useStream } from '../../app/stream';
 import { detectSignals } from '../../app/signals';
-import { StatCards, type StatItem } from '../dashboard/components/StatCards';
 import './performance.css';
 
 const WINDOWS = [
@@ -14,8 +13,10 @@ const WINDOWS = [
   { seconds: 86400, label: '24 hours' },
 ];
 
-const ms = (n: number) => (n >= 100 ? `${Math.round(n)} ms` : `${n.toFixed(1)} ms`);
+const ms = (n: number) => (n >= 100 ? `${Math.round(n)} ms` : n < 0.1 ? 'under 0.1 ms' : `${n.toFixed(1)} ms`);
 const ERROR_CODES = ['SERVFAIL', 'REFUSED', 'FORMERR', 'NOTIMP', 'NONE', 'OTHER'];
+
+const clock = (at?: number) => (at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 
 /** Timeline: batang = jumlah query per irisan waktu, garis = p95 latensi. Lonjakan terlihat, tidak dirata-rata. */
 const Timeline = (props: { data: Performance }) => {
@@ -49,6 +50,8 @@ const Timeline = (props: { data: Performance }) => {
       }}
       onBlur={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => <line class="perf-grid" x1="0" x2={W} y1={H - f * (H - 10)} y2={H - f * (H - 10)} vector-effect="non-scaling-stroke" />)}
+        {[0, 1, 2, 3, 4, 5, 6].map((k) => <line class="perf-grid" x1={(W * k) / 6} x2={(W * k) / 6} y1="0" y2={H} vector-effect="non-scaling-stroke" />)}
         <For each={props.data.timeline}>
           {(t, i) => (
             <rect class="perf-bar" classList={{ 'has-error': t.errors > 0, 'is-hover': hover() === i() }} x={i() * bw() + 1} width={Math.max(1, bw() - 2)}
@@ -79,25 +82,18 @@ export const PerformancePage = () => {
   onStreamChange((t) => t.rev.activity, refetch);
   const [baseline] = createPolledResource(() => api.performance(86400), 60000);
 
-  const items = createMemo<StatItem[]>(() => {
-    const p = perf();
-    if (!p) return [];
-    const errs = ERROR_CODES.reduce((a, c) => a + (p.status[c] ?? 0), 0);
+  const failed = () => ERROR_CODES.reduce((a, c) => a + (perf()?.status[c] ?? 0), 0);
+  // Tiga jalur sebuah query: cache, upstream, atau tidak perlu upstream sama sekali.
+  const paths = () => {
+    const p = perf()!;
 
     return [
-      { label: 'Queries per second', value: p.qps_avg.toFixed(2), icon: 'speed', hint: `Average over the window. Busiest 10 seconds: ${p.qps_peak.toFixed(1)} queries/s.` },
-      { label: 'p50 latency', value: ms(p.resolved.p50), icon: 'timer', hint: 'Half of resolved lookups were faster than this. Blocked queries are excluded.' },
-      { label: 'p95 latency', value: ms(p.resolved.p95), icon: 'timer', hint: '95% of resolved lookups were faster than this. The slowest 5% are slower.' },
-      { label: 'p99 latency', value: ms(p.resolved.p99), icon: 'timer', hint: `99% were faster than this. The slowest single lookup was ${ms(p.resolved.max)}.` },
-      {
-        label: 'Cache hit ratio',
-        value: p.cache.ratio < 0 ? 'No data' : `${Math.round(p.cache.ratio * 100)}%`,
-        icon: 'bolt',
-        hint: p.cache.known === 0 ? 'Cache state is recorded only for queries after this feature was added.' : `${p.cache.hits.toLocaleString()} of ${p.cache.known.toLocaleString()} answered queries came from the cache.`,
-      },
-      { label: 'Failed responses', value: errs.toLocaleString(), icon: 'error', tone: errs > 0 ? 'error' : undefined, hint: 'SERVFAIL, REFUSED, malformed, or no response recorded. NXDOMAIN is a normal answer and is not counted here.' },
+      { id: 'cache', label: 'Answered from cache', value: p.cache.hits },
+      { id: 'upstream', label: 'Asked an upstream server', value: Math.max(0, p.cache.known - p.cache.hits) },
+      { id: 'local', label: 'Blocked or answered by Sluice', value: Math.max(0, p.queries - p.cache.known) },
     ];
-  });
+  };
+  const share = (n: number) => (perf()!.queries ? (n / perf()!.queries) * 100 : 0);
 
   const signals = createMemo(() => {
     const p = perf();
@@ -122,7 +118,23 @@ export const PerformancePage = () => {
               <Banner message="No queries were recorded in this window yet." />
             </Show>
 
-            <StatCards items={items()} />
+            <Card title="Where queries went" hint="Every query takes one of these paths.">
+              <p class="perf__total"><strong>{p().queries.toLocaleString()}</strong> queries, {p().qps_avg.toFixed(2)} per second on average, {p().qps_peak.toFixed(1)} at the busiest</p>
+              <div class="perf__split" aria-hidden="true">
+                <For each={paths()}>{(x) => <i class={`perf__path--${x.id}`} style={{ width: `${share(x.value)}%` }} />}</For>
+              </div>
+              <ul class="perf__legend">
+                <For each={paths()}>{(x) => <li><i class={`perf__path--${x.id}`} />{x.label}<strong>{Math.round(share(x.value))}%</strong><span class="perf__muted">{x.value.toLocaleString()}</span></li>}</For>
+              </ul>
+              <dl class="perf__figures">
+                <div><dt>Half of answers within</dt><dd>{p().queries ? ms(p().resolved.p50) : '—'}</dd></div>
+                <div><dt>95 in 100 within</dt><dd>{p().queries ? ms(p().resolved.p95) : '—'}</dd></div>
+                <div><dt>99 in 100 within</dt><dd>{p().queries ? ms(p().resolved.p99) : '—'}</dd></div>
+                <div><dt>Slowest</dt><dd>{p().queries ? ms(p().resolved.max) : '—'}</dd></div>
+                <div><dt>Upstream only, 95 in 100</dt><dd>{p().queries ? ms(p().uncached.p95) : '—'}</dd></div>
+                <div><dt>Failed</dt><dd classList={{ 'perf__bad': failed() > 0 }}>{failed().toLocaleString()}</dd></div>
+              </dl>
+            </Card>
 
             <Show when={signals().length > 0 || seconds() === 86400}>
               <Card title="Unusual patterns" hint="Compared with the average of the last 24 hours. These are signals to look into, not confirmed problems or threats.">
@@ -143,21 +155,30 @@ export const PerformancePage = () => {
               </Card>
             </Show>
 
-            <Card title="Queries and slow lookups over time" hint="Bars are queries per slice; the line is the 95th percentile latency of that slice. Bars with a failed response are tinted.">
+            <Card title="Queries and slow lookups over time" hint="Each bar is a slice of the period. Bars with a failed response are tinted.">
               <Timeline data={p()} />
+              <div class="perf__axis">
+                <span>{clock(p().timeline[0]?.at)}</span>
+                <span><i class="perf__key perf__key--bar" />Queries, up to {Math.max(0, ...p().timeline.map((b) => b.count)).toLocaleString()} per bar<i class="perf__key perf__key--line" />Slowest 5%, up to {ms(Math.max(0, ...p().timeline.map((b) => b.p95)))}</span>
+                <span>Now</span>
+              </div>
             </Card>
 
             <div class="perf__grid">
               <Card title="Responses">
                 <Show when={statuses().length > 0} fallback={<p class="perf__muted">No response codes recorded in this window yet.</p>}>
-                  <Index each={statuses()}>{(e) => <ListItem headline={e()[0]} trailing={<span>{e()[1].toLocaleString()}</span>} />}</Index>
+                  <dl class="perf__figures">
+                    <Index each={statuses()}>{(e) => <div><dt>{e()[0]}</dt><dd>{e()[1].toLocaleString()}</dd></div>}</Index>
+                  </dl>
                 </Show>
               </Card>
               <Card title="Sluice process" hint="Read from the Sluice process itself, not the whole machine.">
-                <ListItem headline="Memory in use (RSS)" trailing={<span>{p().process.rss_mb ? `${p().process.rss_mb.toFixed(0)} MB` : '—'}</span>} />
-                <ListItem headline="Go heap" trailing={<span>{p().process.heap_mb.toFixed(0)} MB</span>} />
-                <ListItem headline="CPU" trailing={<span>{p().process.cpu_percent < 0 ? 'Measuring…' : `${p().process.cpu_percent.toFixed(1)}%`}</span>} />
-                <ListItem headline="Goroutines" trailing={<span>{p().process.goroutines}</span>} />
+                <dl class="perf__figures">
+                  <div><dt>Memory</dt><dd>{p().process.rss_mb ? `${p().process.rss_mb.toFixed(0)} MB` : '—'}</dd></div>
+                  <div><dt>Go heap</dt><dd>{p().process.heap_mb.toFixed(0)} MB</dd></div>
+                  <div><dt>CPU</dt><dd>{p().process.cpu_percent < 0 ? 'Measuring…' : `${p().process.cpu_percent.toFixed(1)}%`}</dd></div>
+                  <div><dt>Goroutines</dt><dd>{p().process.goroutines}</dd></div>
+                </dl>
               </Card>
             </div>
 

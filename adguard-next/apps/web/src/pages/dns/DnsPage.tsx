@@ -186,13 +186,16 @@ export const DnsPage = () => {
       </Card>
 
       <Card title="Cache">
-        <Switch
+        <div class="dns__toggle">
+          <span class="dns__toggle-label">Enable cache</span>
+          <Switch
           label="Enable cache"
           checked={cacheOn()}
           onChange={(on) => {
             setCacheOn(on);
           }}
         />
+        </div>
         <div class="dns__grid">
         <TextField
           id="cache-size"

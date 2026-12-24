@@ -1,8 +1,12 @@
 import { type JSX, Show } from 'solid-js';
 import { Button } from '../Button/Button';
+import { Icon } from '../Icon/Icon';
 import './Banner.css';
 
-export type BannerTone = 'info' | 'success' | 'error';
+export type BannerTone = 'info' | 'success' | 'warning' | 'error';
+
+/** Ikon membedakan tingkat keparahan tanpa hanya mengandalkan warna. */
+const ICONS: Record<BannerTone, string> = { info: 'info', success: 'check_circle', warning: 'warning', error: 'error' };
 
 type Props = { message: string; tone?: BannerTone; action?: { label: string; onClick: () => void } };
 
@@ -24,7 +28,8 @@ export const Banner = (props: Props): JSX.Element => {
 
   return (
     <div class={`banner banner--${tone()}`} role={tone() === 'error' ? 'alert' : 'status'}>
-      <span>{props.message}</span>
+      <Icon name={ICONS[tone()]} />
+      <span class="banner__message">{props.message}</span>
       <Show when={props.action}>
         {(action) => (
           <Button variant="text" onClick={action().onClick}>

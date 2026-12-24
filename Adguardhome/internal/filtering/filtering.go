@@ -101,7 +101,8 @@ type Config struct {
 	BlockedServices *BlockedServices `yaml:"blocked_services"`
 
 	// EtcHosts is a container of IP-hostname pairs taken from the operating
-	// system configuration files (e.g. /etc/hosts).
+	// system configuration files (e.g. /etc/hosts).  If nil, no matching for
+	// hostnames from hosts files is performed, e.g. in rDNS and rewrites.
 	//
 	// TODO(e.burkov):  Move it to dnsforward entirely.
 	EtcHosts hostsfile.Storage `yaml:"-"`
@@ -123,6 +124,7 @@ type Config struct {
 	// disabled.
 	ProtectionDisabledUntil *time.Time `yaml:"protection_disabled_until"`
 
+	// TODO(d.kolyshev):  Make it a pointer.
 	SafeSearchConf SafeSearchConfig `yaml:"safe_search"`
 
 	// DataDir is used to store filters' contents.
@@ -298,6 +300,9 @@ type DNSFilter struct {
 	filtersInitializerChan chan filtersInitializerParams
 	filtersInitializerLock sync.Mutex
 
+	// closed is true after [DNSFilter.Close].  It is protected by engineLock.
+	closed bool
+
 	refreshLock *sync.Mutex
 
 	hostCheckers []hostChecker
@@ -402,6 +407,7 @@ func (d *DNSFilter) Close() {
 	}
 
 	d.reset(context.TODO())
+	d.closed = true
 }
 
 func (d *DNSFilter) reset(ctx context.Context) {
@@ -712,9 +718,10 @@ func ruleListFromFilter(f Filter) (rl filterlist.Interface, skip bool, err error
 		return nil, true, nil
 	}
 
-	if runtime.GOOS == "windows" {
-		// On Windows we don't pass a file to urlfilter because it's
-		// difficult to update this file while it's being used.
+	if runtime.GOOS == "windows" && !isDedupeCopy(f.FilePath) {
+		// On Windows a file that is in use cannot be replaced, so only the
+		// deduplicated copies, which [dedupeFile] can work around, stay on
+		// disk.  Everything else is read into memory.
 		var data []byte
 		data, err = os.ReadFile(f.FilePath)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -746,7 +753,7 @@ func ruleListFromFilter(f Filter) (rl filterlist.Interface, skip bool, err error
 
 // Initialize urlfilter objects.
 func (d *DNSFilter) initFiltering(ctx context.Context, allowFilters, blockFilters []Filter) (err error) {
-	rulesStorage, err := newRuleStorage(blockFilters)
+	rulesStorage, err := newRuleStorage(dedupeFilters(blockFilters))
 	if err != nil {
 		return err
 	}
@@ -763,6 +770,13 @@ func (d *DNSFilter) initFiltering(ctx context.Context, allowFilters, blockFilter
 		d.engineLock.Lock()
 		defer d.engineLock.Unlock()
 
+		// An initialization which was still queued must not keep files open.
+		if d.closed {
+			err = errors.Join(rulesStorage.Close(), rulesStorageAllow.Close())
+
+			return
+		}
+
 		d.reset(ctx)
 		d.rulesStorage = rulesStorage
 		d.filteringEngine = filteringEngine
@@ -775,7 +789,7 @@ func (d *DNSFilter) initFiltering(ctx context.Context, allowFilters, blockFilter
 
 	d.logger.DebugContext(ctx, "initialized filtering engine")
 
-	return nil
+	return err
 }
 
 // hostRules is a helper that converts a slice of host rules into a slice of the

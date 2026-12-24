@@ -1,22 +1,24 @@
 .stat-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  /* Satu papan instrumen: angka dipisah garis, bukan kartu terpisah. */
+  gap: 1px;
+  background: var(--outline-variant);
+  border: 1px solid var(--outline-variant);
+  border-top: 2px solid var(--primary);
+  border-radius: var(--radius-sm);
 }
 
 @media (min-width: 840px) {
   .stat-cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--density-gap);
   }
 }
 
 .stat-card {
   position: relative;
   padding: var(--density-card-pad);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-low);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  background: var(--surface-container-lowest);
   display: flex;
   flex-direction: column-reverse;
   gap: 6px;
@@ -29,8 +31,9 @@
 }
 
 .stat-card__value {
-  font-size: 28px;
-  line-height: 36px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--on-surface);

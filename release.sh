@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build release archives for linux/amd64 and linux/arm64 into ./dist.
+# Build release archives for Linux and Windows (amd64, arm64) into ./dist.
 #   ./release.sh v1.0.0
-# Output: dist/sluice_<tag>_linux_<arch>.tar.gz, dist/sluice_linux_<arch>.tar.gz and dist/SHA256SUMS
+# Output: dist/sluice_<tag>_<os>_<arch>.tar.gz, dist/sluice_linux_<arch>.tar.gz and dist/SHA256SUMS
 # Upload every file in dist/ to the GitHub release; install.sh downloads them.
 set -Eeuo pipefail
 
@@ -28,6 +28,19 @@ for arch in amd64 arm64; do
   )
   tar -C "$work" -czf "$OUT/sluice_${TAG}_linux_${arch}.tar.gz" sluice
   cp "$OUT/sluice_${TAG}_linux_${arch}.tar.gz" "$OUT/sluice_linux_${arch}.tar.gz"
+  rm -rf "$work"
+done
+
+for arch in amd64 arm64; do
+  echo "==> building windows/$arch"
+  work="$(mktemp -d)"
+  (
+    cd "$ROOT/Adguardhome"
+    CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath \
+      -ldflags "-s -w -X ${PKG}.version=${TAG} -X ${PKG}.channel=release -X ${PKG}.committime=${COMMIT_TIME}" \
+      -o "$work/AdGuardHome.exe" .
+  )
+  tar -C "$work" -czf "$OUT/sluice_${TAG}_windows_${arch}.tar.gz" AdGuardHome.exe
   rm -rf "$work"
 done
 

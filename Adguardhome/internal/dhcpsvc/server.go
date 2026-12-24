@@ -10,7 +10,6 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/AdguardTeam/golibs/container"
 	"github.com/AdguardTeam/golibs/errors"
@@ -32,6 +31,9 @@ type DHCPServer struct {
 
 	// deviceManager is the manager of network devices.
 	deviceManager NetworkDeviceManager
+
+	// addrChecker is used to check the availability of IP addresses.
+	addrChecker AddressChecker
 
 	// devices are the network devices opened in [DHCPServer.Start], mapped to
 	// their names.  Those are closed in [DHCPServer.Shutdown].
@@ -58,9 +60,6 @@ type DHCPServer struct {
 
 	// interfaces6 is the set of IPv6 interfaces sorted by interface name.
 	interfaces6 dhcpInterfacesV6
-
-	// icmpTimeout is the timeout for checking another DHCP server's presence.
-	icmpTimeout time.Duration
 }
 
 // New creates a new DHCP server with the given configuration.  conf must be
@@ -69,11 +68,11 @@ type DHCPServer struct {
 // TODO(e.burkov):  Use.
 func New(ctx context.Context, conf *Config) (srv *DHCPServer, err error) {
 	l := conf.Logger
+	// TODO(e.burkov):  Consider using [Empty] and get rid of the boolean.
 	if !conf.Enabled {
 		l.DebugContext(ctx, "disabled")
 
-		// TODO(e.burkov):  Perhaps return [Empty]?
-		return nil, nil
+		return srv, nil
 	}
 
 	enabled := &atomic.Bool{}
@@ -82,15 +81,18 @@ func New(ctx context.Context, conf *Config) (srv *DHCPServer, err error) {
 	srv = &DHCPServer{
 		enabled:       enabled,
 		logger:        l,
+		addrChecker:   conf.AddressChecker,
 		deviceManager: conf.NetworkDeviceManager,
 		localTLD:      conf.LocalDomainName,
 		serveWG:       &sync.WaitGroup{},
 		leasesMu:      &sync.RWMutex{},
 		leases:        newLeaseIndex(conf.Database),
-		icmpTimeout:   conf.ICMPTimeout,
 	}
 
-	srv.interfaces4, srv.interfaces6 = srv.newInterfaces(ctx, l, conf.Interfaces)
+	srv.interfaces4, srv.interfaces6, err = srv.newInterfaces(ctx, l, conf.Interfaces)
+	if err != nil {
+		return nil, fmt.Errorf("creating interfaces: %w", err)
+	}
 
 	err = srv.leases.dbLoad(ctx, l, srv.interfaces4, srv.interfaces6)
 	if err != nil {
@@ -107,37 +109,38 @@ func (srv *DHCPServer) newInterfaces(
 	ctx context.Context,
 	baseLogger *slog.Logger,
 	ifaces map[string]*InterfaceConfig,
-) (v4 dhcpInterfacesV4, v6 dhcpInterfacesV6) {
+) (v4 dhcpInterfacesV4, v6 dhcpInterfacesV6, err error) {
 	// TODO(e.burkov):  Add validations scoped to the network interfaces set.
 	v4 = make(dhcpInterfacesV4, 0, len(ifaces))
 	v6 = make(dhcpInterfacesV6, 0, len(ifaces))
 
 	for _, name := range slices.Sorted(maps.Keys(ifaces)) {
 		iface := ifaces[name]
-		ifaceLogger := baseLogger.With(keyInterface, name)
+		v4Logger := baseLogger.With(keyInterface, name, keyFamily, netutil.AddrFamilyIPv4)
+		v6Logger := baseLogger.With(keyInterface, name, keyFamily, netutil.AddrFamilyIPv6)
 
-		iface4 := srv.newDHCPInterfaceV4(
-			ctx,
-			ifaceLogger.With(keyFamily, netutil.AddrFamilyIPv4),
-			name,
-			iface.IPv4,
-		)
+		var iface4 *dhcpInterfaceV4
+		iface4, err = srv.newDHCPInterfaceV4(ctx, v4Logger, name, iface.IPv4)
+		if err != nil {
+			return nil, nil, fmt.Errorf("ipv4: %w", err)
+		}
+
 		if iface4 != nil {
 			v4 = append(v4, iface4)
 		}
 
-		iface6 := srv.newDHCPInterfaceV6(
-			ctx,
-			ifaceLogger.With(keyFamily, netutil.AddrFamilyIPv6),
-			name,
-			iface.IPv6,
-		)
+		var iface6 *dhcpInterfaceV6
+		iface6, err = srv.newDHCPInterfaceV6(ctx, v6Logger, name, iface.IPv6)
+		if err != nil {
+			return nil, nil, fmt.Errorf("ipv6: %w", err)
+		}
+
 		if iface6 != nil {
 			v6 = append(v6, iface6)
 		}
 	}
 
-	return v4, v6
+	return v4, v6, nil
 }
 
 // type check
@@ -246,36 +249,42 @@ func (srv *DHCPServer) cloneLeases() (leases []*Lease) {
 }
 
 // HostByIP implements the [Interface] interface for *DHCPServer.
-func (srv *DHCPServer) HostByIP(ip netip.Addr) (host string) {
+func (srv *DHCPServer) HostByIP(ctx context.Context, ip netip.Addr) (host string) {
 	srv.leasesMu.RLock()
 	defer srv.leasesMu.RUnlock()
 
 	if l, ok := srv.leases.leaseByAddr(ip); ok {
-		return l.Hostname
+		if srv.isValidLease(ctx, l) {
+			return l.Hostname
+		}
 	}
 
 	return ""
 }
 
 // MACByIP implements the [Interface] interface for *DHCPServer.
-func (srv *DHCPServer) MACByIP(ip netip.Addr) (mac net.HardwareAddr) {
+func (srv *DHCPServer) MACByIP(ctx context.Context, ip netip.Addr) (mac net.HardwareAddr) {
 	srv.leasesMu.RLock()
 	defer srv.leasesMu.RUnlock()
 
 	if l, ok := srv.leases.leaseByAddr(ip); ok {
-		return l.HWAddr
+		if srv.isValidLease(ctx, l) {
+			return l.HWAddr
+		}
 	}
 
 	return nil
 }
 
 // IPByHost implements the [Interface] interface for *DHCPServer.
-func (srv *DHCPServer) IPByHost(host string) (ip netip.Addr) {
+func (srv *DHCPServer) IPByHost(ctx context.Context, host string) (ip netip.Addr) {
 	srv.leasesMu.RLock()
 	defer srv.leasesMu.RUnlock()
 
 	if l, ok := srv.leases.leaseByName(host); ok {
-		return l.IP
+		if srv.isValidLease(ctx, l) {
+			return l.IP
+		}
 	}
 
 	return netip.Addr{}
@@ -309,8 +318,7 @@ func (srv *DHCPServer) Reset(ctx context.Context) (err error) {
 func (srv *DHCPServer) AddLease(ctx context.Context, l *Lease) (err error) {
 	defer func() { err = errors.Annotate(err, "adding lease: %w") }()
 
-	addr := l.IP
-	iface, err := ifaceForAddr(addr, srv.interfaces4, srv.interfaces6)
+	iface, err := ifaceForLease(l, srv.interfaces4, srv.interfaces6)
 	if err != nil {
 		// Don't wrap the error since it's already informative enough as is.
 		return err
@@ -347,8 +355,7 @@ func (srv *DHCPServer) AddLease(ctx context.Context, l *Lease) (err error) {
 func (srv *DHCPServer) UpdateStaticLease(ctx context.Context, l *Lease) (err error) {
 	defer func() { err = errors.Annotate(err, "updating static lease: %w") }()
 
-	addr := l.IP
-	iface, err := ifaceForAddr(addr, srv.interfaces4, srv.interfaces6)
+	iface, err := ifaceForLease(l, srv.interfaces4, srv.interfaces6)
 	if err != nil {
 		// Don't wrap the error since it's already informative enough as is.
 		return err
@@ -378,8 +385,7 @@ func (srv *DHCPServer) UpdateStaticLease(ctx context.Context, l *Lease) (err err
 func (srv *DHCPServer) RemoveLease(ctx context.Context, l *Lease) (err error) {
 	defer func() { err = errors.Annotate(err, "removing lease: %w") }()
 
-	addr := l.IP
-	iface, err := ifaceForAddr(addr, srv.interfaces4, srv.interfaces6)
+	iface, err := ifaceForLease(l, srv.interfaces4, srv.interfaces6)
 	if err != nil {
 		// Don't wrap the error since it's already informative enough as is.
 		return err
@@ -443,6 +449,25 @@ func (srv *DHCPServer) removeLeaseByAddr(ctx context.Context, addr netip.Addr) (
 	return nil
 }
 
+// isValidLease returns true if the lease is valid.  Static leases are always
+// valid, and dynamic leases are valid only if they haven't expired.  l must not
+// be nil.  srv.leasesMu must be locked.
+func (srv *DHCPServer) isValidLease(ctx context.Context, l *Lease) (ok bool) {
+	if l.IsStatic {
+		return true
+	}
+
+	iface, err := ifaceForAddr(l.IP, srv.interfaces4, srv.interfaces6)
+	if err != nil {
+		srv.logger.DebugContext(ctx, "failed to find interface for lease ip", "ip", l.IP)
+
+		// If we can't find the interface, consider the lease invalid.
+		return false
+	}
+
+	return l.Expiry.After(iface.clock.Now())
+}
+
 // ifaceForAddr returns the handled network interface for the given IP address,
 // or an error if no such interface exists.
 //
@@ -459,7 +484,32 @@ func ifaceForAddr(
 		iface, ok = ifaces6.find(addr)
 	}
 	if !ok {
-		return nil, fmt.Errorf("no interface for ip %s", addr)
+		return nil, fmt.Errorf("no interface for ip %s: %w", addr, errors.ErrOutOfRange)
+	}
+
+	return iface, nil
+}
+
+// ifaceForLease returns the handled network interface for the given lease, or
+// an error if no such interface exists.  Static leases are looked up by subnet,
+// since they may lie outside the dynamic range.  l must not be nil.
+func ifaceForLease(
+	l *Lease,
+	ifaces4 dhcpInterfacesV4,
+	ifaces6 dhcpInterfacesV6,
+) (iface *netInterface, err error) {
+	if !l.IsStatic {
+		return ifaceForAddr(l.IP, ifaces4, ifaces6)
+	}
+
+	var ok bool
+	if l.IP.Is4() {
+		iface, ok = ifaces4.findBySubnet(l.IP)
+	} else {
+		iface, ok = ifaces6.findBySubnet(l.IP)
+	}
+	if !ok {
+		return nil, fmt.Errorf("no interface for ip %s: %w", l.IP, errors.ErrOutOfRange)
 	}
 
 	return iface, nil

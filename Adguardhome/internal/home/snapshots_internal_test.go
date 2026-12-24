@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -71,7 +72,10 @@ func TestSnapshots_saveListPrune(t *testing.T) {
 	// The file must be private.
 	info, err := os.Stat(filepath.Join(dir, lastID+snapshotExt))
 	require.NoError(t, err)
-	assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm())
+	// Windows has no Unix permission bits; the directory ACL protects the file.
+	if runtime.GOOS != "windows" {
+		assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm())
+	}
 }
 
 func TestSnapshots_listMissingDirIsEmpty(t *testing.T) {

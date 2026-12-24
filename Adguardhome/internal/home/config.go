@@ -22,13 +22,13 @@ import (
 	"github.com/AdguardTeam/AdGuardHome/internal/featuremode"
 	"github.com/AdguardTeam/AdGuardHome/internal/filtering"
 	"github.com/AdguardTeam/AdGuardHome/internal/filtering/rulelist"
-	"github.com/AdguardTeam/AdGuardHome/internal/querylog"
 	"github.com/AdguardTeam/AdGuardHome/internal/schedule"
 	"github.com/AdguardTeam/dnsproxy/proxy"
 	"github.com/AdguardTeam/golibs/errors"
 	"github.com/AdguardTeam/golibs/logutil/slogutil"
 	"github.com/AdguardTeam/golibs/netutil"
 	"github.com/AdguardTeam/golibs/timeutil"
+	"github.com/AdguardTeam/golibs/validate"
 	"github.com/google/renameio/v2/maybe"
 	yaml "go.yaml.in/yaml/v4"
 )
@@ -47,36 +47,6 @@ const (
 	defaultFastestTimeout = 1 * time.Second
 )
 
-// osConfig contains OS-related configuration.
-type osConfig struct {
-	// Group is the name of the group which AdGuard Home must switch to on
-	// startup.  Empty string means no switching.
-	Group string `yaml:"group"`
-	// User is the name of the user which AdGuard Home must switch to on
-	// startup.  Empty string means no switching.
-	User string `yaml:"user"`
-	// RlimitNoFile is the maximum number of opened fd's per process.  Zero
-	// means use the default value.
-	RlimitNoFile uint64 `yaml:"rlimit_nofile"`
-}
-
-type clientsConfig struct {
-	// Sources defines the set of sources to fetch the runtime clients from.
-	Sources *clientSourcesConfig `yaml:"runtime_sources"`
-	// Persistent are the configured clients.
-	Persistent []*clientObject `yaml:"persistent"`
-}
-
-// clientSourceConfig is used to configure where the runtime clients will be
-// obtained from.
-type clientSourcesConfig struct {
-	WHOIS     bool `yaml:"whois"`
-	ARP       bool `yaml:"arp"`
-	RDNS      bool `yaml:"rdns"`
-	DHCP      bool `yaml:"dhcp"`
-	HostsFile bool `yaml:"hosts"`
-}
-
 // configuration is loaded from YAML.
 //
 // Field ordering is important, YAML fields better not to be reordered, if it's
@@ -92,19 +62,23 @@ type configuration struct {
 	HTTPConfig configmgr.HTTPConfig `yaml:"http"`
 
 	// Users are the clients capable for accessing the web interface.
-	Users []webUser `yaml:"users"`
+	Users configmgr.WebUsers `yaml:"users"`
+
 	// AuthAttempts is the maximum number of failed login attempts a user
 	// can do before being blocked.
 	AuthAttempts uint `yaml:"auth_attempts"`
 	// AuthBlockMin is the duration, in minutes, of the block of new login
 	// attempts after AuthAttempts unsuccessful login attempts.
 	AuthBlockMin uint `yaml:"block_auth_min"`
+
 	// ProxyURL is the address of proxy server for the internal HTTP client.
 	ProxyURL string `yaml:"http_proxy"`
+
 	// Language is a two-letter ISO 639-1 language code.
 	Language string `yaml:"language"`
+
 	// Theme is a UI theme for current user.
-	Theme Theme `yaml:"theme"`
+	Theme string `yaml:"theme"`
 
 	// TODO(a.garipov): Make DNS and the fields below pointers and validate
 	// and/or reset on explicit nulling.
@@ -112,8 +86,11 @@ type configuration struct {
 	// DNS is a block with DNS configuration params.
 	DNS configmgr.DNSConfig `yaml:"dns"`
 
-	TLS      tlsConfigSettings `yaml:"tls"`
-	QueryLog queryLogConfig    `yaml:"querylog"`
+	// TLS is a block with TLS configuration params.
+	TLS configmgr.TLSConfig `yaml:"tls"`
+
+	// QueryLog is a block with query log configuration params.
+	QueryLog configmgr.QueryLogConfig `yaml:"querylog"`
 
 	// Stats is a block with statistics configuration settings.
 	Stats configmgr.StatsConfig `yaml:"statistics"`
@@ -129,18 +106,20 @@ type configuration struct {
 	WhitelistFilters []filtering.FilterYAML `yaml:"whitelist_filters"`
 	UserRules        []string               `yaml:"user_rules"`
 
-	DHCP      *dhcpd.ServerConfig `yaml:"dhcp"`
-	Filtering *filtering.Config   `yaml:"filtering"`
+	// DHCP is a block with DHCP configuration params.
+	DHCP *configmgr.DHCPConfig `yaml:"dhcp"`
 
-	// Clients contains the YAML representations of the persistent clients.
-	// This field is only used for reading and writing persistent client data.
-	// Keep this field sorted to ensure consistent ordering.
-	Clients *clientsConfig `yaml:"clients"`
+	// Filtering is a block with DNS filtering configuration settings.
+	Filtering *filtering.Config `yaml:"filtering"`
+
+	// Clients is a block with persistent clients configuration settings.
+	Clients *configmgr.ClientsConfig `yaml:"clients"`
 
 	// Log is a block with log configuration settings.
 	Log *configmgr.LogConfig `yaml:"log"`
 
-	OSConfig *osConfig `yaml:"os"`
+	// OSConfig is a block with OS-related configuration settings.
+	OSConfig *configmgr.OSConfig `yaml:"os"`
 
 	sync.RWMutex `yaml:"-"`
 
@@ -159,109 +138,14 @@ type configuration struct {
 	UnsafeUseCustomUpdateIndexURL bool `yaml:"unsafe_use_custom_update_index_url,omitempty"`
 }
 
-// tlsConfigSettings is the TLS configuration for DNS-over-TLS, DNS-over-QUIC,
-// and HTTPS.  When adding new properties, update the conversion functions
-// [confFromTLSSettings] and [confToTLSSettings] as necessary.
-type tlsConfigSettings struct {
-	// Status is the current status of the configuration.
-	Status tlsConfigStatus `yaml:"-" json:"-"`
-
-	// Enabled indicates whether encryption (DoT/DoH/HTTPS) is enabled.
-	Enabled bool `yaml:"enabled" json:"enabled"`
-
-	// ServerName is the hostname of the HTTPS/TLS server.
-	ServerName string `yaml:"server_name" json:"server_name,omitempty"`
-
-	// ForceHTTPS, if true, forces an HTTP to HTTPS redirect.
-	ForceHTTPS bool `yaml:"force_https" json:"force_https"`
-
-	// PortHTTPS is the HTTPS port.  If 0, HTTPS will be disabled.
-	PortHTTPS uint16 `yaml:"port_https" json:"port_https,omitempty"`
-
-	// PortDNSOverTLS is the DNS-over-TLS port.  If 0, DoT will be disabled.
-	PortDNSOverTLS uint16 `yaml:"port_dns_over_tls" json:"port_dns_over_tls,omitempty"`
-
-	// PortDNSOverQUIC is the DNS-over-QUIC port.  If 0, DoQ will be disabled.
-	PortDNSOverQUIC uint16 `yaml:"port_dns_over_quic" json:"port_dns_over_quic,omitempty"`
-
-	// PortDNSCrypt is the port for DNSCrypt requests.  If it's zero, DNSCrypt
-	// is disabled.
-	PortDNSCrypt uint16 `yaml:"port_dnscrypt" json:"port_dnscrypt"`
-
-	// DNSCryptConfigFile is the path to the DNSCrypt config file.  Must be set
-	// if PortDNSCrypt is not zero.
-	//
-	// See https://github.com/AdguardTeam/dnsproxy and
-	// https://github.com/AdguardTeam/dnscrypt.
-	DNSCryptConfigFile string `yaml:"dnscrypt_config_file" json:"dnscrypt_config_file"`
-
-	// CertificateChain is the PEM-encoded certificate chain.  Must be empty if
-	// [tlsConfigSettings.CertificatePath] is provided.
-	CertificateChain string `yaml:"certificate_chain" json:"certificate_chain"`
-
-	// PrivateKey is the PEM-encoded private key.  Must be empty if
-	// [tlsConfigSettings.PrivateKeyPath] is provided.
-	PrivateKey string `yaml:"private_key" json:"private_key"`
-
-	// CertificatePath is the path to the certificate file.  Must be empty if
-	// [tlsConfigSettings.CertificateChain] is provided.
-	CertificatePath string `yaml:"certificate_path" json:"certificate_path"`
-
-	// PrivateKeyPath is the path to the private key file.  Must be empty if
-	// [tlsConfigSettings.PrivateKey] is provided.
-	PrivateKeyPath string `yaml:"private_key_path" json:"private_key_path"`
-
-	// OverrideTLSCiphers, when set, contains the names of the cipher suites to
-	// use.  If the slice is empty, the default safe suites are used.
-	OverrideTLSCiphers []string `yaml:"override_tls_ciphers,omitempty" json:"-"`
-
-	// CertificateChainData is the PEM-encoded byte data for the certificate
-	// chain.
-	CertificateChainData []byte `yaml:"-" json:"-"`
-
-	// PrivateKeyData is the PEM-encoded byte data for the private key.
-	PrivateKeyData []byte `yaml:"-" json:"-"`
-
-	// StrictSNICheck controls if the connections with SNI mismatching the
-	// certificate's ones should be rejected.
-	StrictSNICheck bool `yaml:"strict_sni_check" json:"-"`
-
-	// ServePlainDNS defines whether to serve a plain DNS.
-	ServePlainDNS bool `yaml:"-" json:"-"`
-}
-
-type queryLogConfig struct {
-	// DirPath is the custom directory for logs.  If it's empty the default
-	// directory will be used.  See [homeContext.getDataDir].
-	DirPath string `yaml:"dir_path"`
-
-	// Ignored is the list of host names, which should not be written to log.
-	// "." is considered to be the root domain.
-	Ignored []string `yaml:"ignored"`
-
-	// Interval is the interval for query log's files rotation.
-	Interval timeutil.Duration `yaml:"interval"`
-
-	// MemSize is the number of entries kept in memory before they are flushed
-	// to disk.
-	MemSize uint `yaml:"size_memory"`
-
-	// Enabled defines if the query log is enabled.
-	Enabled bool `yaml:"enabled"`
-
-	// IgnoredEnabled defines whether hosts from the ignored list should be
-	// ignored.
-	IgnoredEnabled bool `yaml:"ignored_enabled"`
-
-	// FileEnabled defines, if the query log is written to the file.
-	FileEnabled bool `yaml:"file_enabled"`
-}
-
 // Default block host constants.
 const (
 	defaultSafeBrowsingBlockHost = "standard-block.dns.adguard.com"
 	defaultParentalBlockHost     = "family-block.dns.adguard.com"
 )
+
+// defaultLocalDomainName is the default domain name used for DHCP hosts.
+const defaultLocalDomainName = "lan"
 
 // config is the global configuration structure.
 //
@@ -324,17 +208,19 @@ var config = &configuration{
 		ServePlainDNS:          true,
 		UsePrivateRDNS:         true,
 	},
-	TLS: tlsConfigSettings{
-		PortHTTPS:       defaultPortHTTPS,
-		PortDNSOverTLS:  defaultPortTLS, // needs to be passed through to dnsproxy
+	TLS: configmgr.TLSConfig{
+		PortHTTPS: defaultPortHTTPS,
+		// PortDNSOverTLS must be passed through to dnsproxy.
+		PortDNSOverTLS:  defaultPortTLS,
 		PortDNSOverQUIC: defaultPortQUIC,
 	},
-	QueryLog: queryLogConfig{
-		Enabled:        true,
-		FileEnabled:    true,
+	QueryLog: configmgr.QueryLogConfig{
+		DirPath:        "",
+		Ignored:        []string{},
 		Interval:       timeutil.Duration(90 * timeutil.Day),
 		MemSize:        1000,
-		Ignored:        []string{},
+		Enabled:        true,
+		FileEnabled:    true,
 		IgnoredEnabled: false,
 	},
 	Stats: configmgr.StatsConfig{
@@ -345,7 +231,7 @@ var config = &configuration{
 		IgnoredEnabled: false,
 	},
 	// NOTE: Keep these parameters in sync with the one put into
-	// client/src/helpers/filters/filters.ts by scripts/vetted-filters.
+	// client_v2/src/helpers/filters/filters.ts by scripts/vetted-filters.
 	//
 	// TODO(a.garipov): Think of a way to make scripts/vetted-filters update
 	// these as well if necessary.
@@ -398,18 +284,20 @@ var config = &configuration{
 		ParentalBlockHost:     defaultParentalBlockHost,
 		SafeBrowsingBlockHost: defaultSafeBrowsingBlockHost,
 	},
-	DHCP: &dhcpd.ServerConfig{
-		LocalDomainName: "lan",
-		Conf4: dhcpd.V4ServerConf{
-			LeaseDuration: dhcpd.DefaultDHCPLeaseTTL,
+	DHCP: &configmgr.DHCPConfig{
+		Conf4: &configmgr.DHCPv4Config{
 			ICMPTimeout:   dhcpd.DefaultDHCPTimeoutICMP,
-		},
-		Conf6: dhcpd.V6ServerConf{
 			LeaseDuration: dhcpd.DefaultDHCPLeaseTTL,
 		},
+		Conf6: &configmgr.DHCPv6Config{
+			LeaseDuration: dhcpd.DefaultDHCPLeaseTTL,
+		},
+		InterfaceName:   "",
+		LocalDomainName: defaultLocalDomainName,
+		Enabled:         false,
 	},
-	Clients: &clientsConfig{
-		Sources: &clientSourcesConfig{
+	Clients: &configmgr.ClientsConfig{
+		Sources: &configmgr.ClientSourcesConfig{
 			WHOIS:     true,
 			ARP:       true,
 			RDNS:      true,
@@ -417,9 +305,9 @@ var config = &configuration{
 			HostsFile: true,
 		},
 	},
-	OSConfig:      &osConfig{},
+	OSConfig:      &configmgr.OSConfig{},
 	SchemaVersion: configmigrate.LastSchemaVersion,
-	Theme:         ThemeAuto,
+	Theme:         string(configmgr.ThemeAuto),
 }
 
 // configFilePath returns the absolute, symlink-resolved path to the current
@@ -497,8 +385,13 @@ func (c *featuresConfig) mode() (m featuremode.Mode) {
 
 // parseConfig loads configuration from the YAML file, upgrading it if
 // necessary.  l must not be nil.
-func parseConfig(ctx context.Context, l *slog.Logger, workDir, confPath string) (err error) {
-	// Do the upgrade if necessary.
+func parseConfig(
+	ctx context.Context,
+	l *slog.Logger,
+	workDir string,
+	confPath string,
+	legacyNoEtcHosts bool,
+) (err error) {
 	config.fileData, err = readConfigFile(ctx, l, workDir, confPath)
 	if err != nil {
 		// Don't wrap the error, because it's informative enough as is.
@@ -506,9 +399,10 @@ func parseConfig(ctx context.Context, l *slog.Logger, workDir, confPath string) 
 	}
 
 	migrator := configmigrate.New(&configmigrate.Config{
-		Logger:     l.With(slogutil.KeyPrefix, "config_migrator"),
-		WorkingDir: workDir,
-		DataDir:    filepath.Join(workDir, dataDir),
+		Logger:           l.With(slogutil.KeyPrefix, "config_migrator"),
+		WorkingDir:       workDir,
+		DataDir:          filepath.Join(workDir, dataDir),
+		LegacyNoEtcHosts: legacyNoEtcHosts,
 	})
 
 	var upgraded bool
@@ -538,6 +432,7 @@ func parseConfig(ctx context.Context, l *slog.Logger, workDir, confPath string) 
 
 	err = validateConfig(ctx, l, config.fileData)
 	if err != nil {
+		// Don't wrap the error since it's informative enough as is.
 		return err
 	}
 
@@ -550,8 +445,7 @@ func parseConfig(ctx context.Context, l *slog.Logger, workDir, confPath string) 
 		return fmt.Errorf("features: %w", err)
 	}
 
-	// Do not wrap the error because it's informative enough as is.
-	return validateTLSCipherIDs(config.TLS.OverrideTLSCiphers)
+	return nil
 }
 
 // logIPHint logs an informational message when the config contains an unquoted
@@ -613,43 +507,45 @@ func validateConfig(ctx context.Context, l *slog.Logger, fileData []byte) (err e
 		return err
 	}
 
-	tcpPorts := aghalg.UniqChecker[tcpPort]{}
-	addPorts(tcpPorts, tcpPort(config.HTTPConfig.Address.Port()))
-
-	udpPorts := aghalg.UniqChecker[udpPort]{}
-	addPorts(udpPorts, udpPort(config.DNS.Port))
-
-	if config.TLS.Enabled {
-		addPorts(
-			tcpPorts,
-			tcpPort(config.TLS.PortHTTPS),
-			tcpPort(config.TLS.PortDNSOverTLS),
-			tcpPort(config.TLS.PortDNSCrypt),
-		)
-
-		// TODO(e.burkov):  Consider adding a udpPort with the same value when
-		// we add support for HTTP/3 for web admin interface.
-		addPorts(udpPorts, udpPort(config.TLS.PortDNSOverQUIC))
-	}
-
-	if err = tcpPorts.Validate(); err != nil {
-		return fmt.Errorf("validating tcp ports: %w", err)
-	} else if err = udpPorts.Validate(); err != nil {
-		return fmt.Errorf("validating udp ports: %w", err)
+	err = validateConfigPorts(config)
+	if err != nil {
+		// Don't wrap the error since it's informative enough as is.
+		return err
 	}
 
 	if !filtering.ValidateUpdateIvl(config.Filtering.FiltersUpdateIntervalHours) {
 		config.Filtering.FiltersUpdateIntervalHours = 24
 	}
 
-	if err = config.HTTPConfig.Validate(); err != nil {
-		return fmt.Errorf("validating http config: %w", err)
+	var errs []error
+	errs = validate.Append(errs, "clients", config.Clients)
+	errs = validate.Append(errs, "dhcp", config.DHCP)
+	errs = validate.Append(errs, "http", &config.HTTPConfig)
+	errs = validate.Append(errs, "os", config.OSConfig)
+	errs = validate.Append(errs, "theme", configmgr.Theme(config.Theme))
+	errs = validate.Append(errs, "tls", &config.TLS)
+	errs = validate.Append(errs, "users", config.Users)
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+
+	if config.TLS.Enabled && config.TLS.PortHTTPS != 0 && len(config.HTTPConfig.DoH.Routes) == 0 {
+		l.WarnContext(ctx, "no dns-over-https routes configured; dns-over-https is not served")
 	}
 
 	if len(config.Users) == 0 {
 		l.WarnContext(ctx, "no users in the configuration file; authentication is disabled")
 	}
 
+	validateLanguage(ctx, l)
+
+	return nil
+}
+
+// validateLanguage validates the specified language and clears it with a
+// warning if it is unsupported.  l must not be nil.
+func validateLanguage(ctx context.Context, l *slog.Logger) {
 	if config.Language != "" && !allowedLanguages.Has(config.Language) {
 		l.WarnContext(ctx, "unsupported language", "lang", config.Language)
 
@@ -657,8 +553,42 @@ func validateConfig(ctx context.Context, l *slog.Logger, fileData []byte) (err e
 		// language.
 		config.Language = ""
 	}
+}
 
-	return nil
+// validateConfigPorts returns an error in case the given conf has conflict
+// ports.  conf must not be nil.
+func validateConfigPorts(conf *configuration) (err error) {
+	tcpPorts := aghalg.UniqChecker[tcpPort]{}
+	addPorts(tcpPorts, tcpPort(conf.HTTPConfig.Address.Port()))
+
+	udpPorts := aghalg.UniqChecker[udpPort]{}
+	addPorts(udpPorts, udpPort(conf.DNS.Port))
+
+	if conf.TLS.Enabled {
+		addPorts(
+			tcpPorts,
+			tcpPort(conf.TLS.PortHTTPS),
+			tcpPort(conf.TLS.PortDNSOverTLS),
+			tcpPort(conf.TLS.PortDNSCrypt),
+		)
+
+		addPorts(udpPorts, udpPort(conf.TLS.PortDNSOverQUIC), udpPort(conf.TLS.PortDNSCrypt))
+
+		if conf.DNS.ServeHTTP3 {
+			addPorts(udpPorts, udpPort(conf.TLS.PortHTTPS))
+		}
+	}
+
+	var errs []error
+	if err = tcpPorts.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("validating tcp ports: %w", err))
+	}
+
+	if err = udpPorts.Validate(); err != nil {
+		errs = append(errs, fmt.Errorf("validating udp ports: %w", err))
+	}
+
+	return errors.Join(errs...)
 }
 
 // udpPort is the port number for UDP protocol.
@@ -712,7 +642,7 @@ func (c *configuration) write(
 	}
 
 	if extTLSConf != nil {
-		config.TLS = confToTLSSettings(extTLSConf)
+		config.TLS = *configmgr.NewTLSConfig(extTLSConf)
 	}
 
 	if globalContext.stats != nil {
@@ -720,15 +650,7 @@ func (c *configuration) write(
 	}
 
 	if globalContext.queryLog != nil {
-		dc := querylog.Config{}
-		globalContext.queryLog.WriteDiskConfig(&dc)
-		config.DNS.AnonymizeClientIP = dc.AnonymizeClientIP
-		config.QueryLog.Enabled = dc.Enabled
-		config.QueryLog.FileEnabled = dc.FileEnabled
-		config.QueryLog.Interval = timeutil.Duration(dc.RotationIvl)
-		config.QueryLog.MemSize = dc.MemSize
-		config.QueryLog.Ignored = dc.Ignored.Values()
-		config.QueryLog.IgnoredEnabled = dc.Ignored.IsEnabled()
+		globalContext.queryLog.WriteDiskConfig(&config.QueryLog, &config.DNS)
 	}
 
 	if globalContext.filters != nil {
@@ -750,7 +672,7 @@ func (c *configuration) write(
 		globalContext.dhcpServer.WriteDiskConfig(config.DHCP)
 	}
 
-	config.Clients.Persistent = globalContext.clients.forConfig()
+	globalContext.clients.WriteDiskConfig(config.Clients)
 
 	confPath = configFilePath(ctx, l, workDir, confPath)
 	l.DebugContext(ctx, "writing config file", "path", confPath)
@@ -769,20 +691,6 @@ func (c *configuration) write(
 	err = maybe.WriteFile(confPath, buf.Bytes(), aghos.DefaultPermFile)
 	if err != nil {
 		return fmt.Errorf("writing config file: %w", err)
-	}
-
-	return nil
-}
-
-// validateTLSCipherIDs validates the custom TLS cipher suite IDs.
-func validateTLSCipherIDs(cipherIDs []string) (err error) {
-	if len(cipherIDs) == 0 {
-		return nil
-	}
-
-	_, err = aghtls.ParseCiphers(cipherIDs)
-	if err != nil {
-		return fmt.Errorf("override_tls_ciphers: %w", err)
 	}
 
 	return nil

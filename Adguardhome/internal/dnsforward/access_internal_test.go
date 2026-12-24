@@ -11,22 +11,65 @@ import (
 )
 
 func TestIsBlockedClientID(t *testing.T) {
-	clientID := "client-1"
-	clients := []string{clientID}
+	t.Parallel()
 
-	a, err := newAccessCtx(clients, nil, nil)
-	require.NoError(t, err)
+	const (
+		clientID      = "client-1"
+		clientIDUpper = "CLIENT-1"
+	)
 
-	assert.False(t, a.isBlockedClientID(clientID))
+	testCases := []struct {
+		name     string
+		clientID string
+		want     assert.BoolAssertionFunc
+		allowed  []string
+		blocked  []string
+	}{{
+		name:     "blocked_exact",
+		allowed:  nil,
+		blocked:  []string{clientID},
+		clientID: clientID,
+		want:     assert.True,
+	}, {
+		name:     "blocklist_upper_case",
+		allowed:  nil,
+		blocked:  []string{clientID},
+		clientID: clientIDUpper,
+		want:     assert.True,
+	}, {
+		name:     "blocklist_upper_case_config",
+		allowed:  nil,
+		blocked:  []string{clientIDUpper},
+		clientID: clientID,
+		want:     assert.True,
+	}, {
+		name:     "allowlist_upper_case",
+		allowed:  []string{clientID},
+		blocked:  nil,
+		clientID: clientIDUpper,
+		want:     assert.False,
+	}, {
+		name:     "allowlist_upper_case_config",
+		allowed:  []string{clientIDUpper},
+		blocked:  nil,
+		clientID: clientID,
+		want:     assert.False,
+	}}
 
-	a, err = newAccessCtx(nil, clients, nil)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.True(t, a.isBlockedClientID(clientID))
+			a, err := newAccessManager(tc.allowed, tc.blocked, nil)
+			require.NoError(t, err)
+
+			tc.want(t, a.isBlockedClientID(tc.clientID))
+		})
+	}
 }
 
 func TestIsBlockedHost(t *testing.T) {
-	a, err := newAccessCtx(nil, nil, []string{
+	a, err := newAccessManager(nil, nil, []string{
 		"host1",
 		"*.host.com",
 		"||host3.com^",
@@ -115,10 +158,10 @@ func TestIsBlockedIP(t *testing.T) {
 		"5.6.7.8/24",
 	}
 
-	allowCtx, err := newAccessCtx(clients, nil, nil)
+	allowManager, err := newAccessManager(clients, nil, nil)
 	require.NoError(t, err)
 
-	blockCtx, err := newAccessCtx(nil, clients, nil)
+	blockManager, err := newAccessManager(nil, clients, nil)
 	require.NoError(t, err)
 
 	testCases := []struct {
@@ -150,7 +193,7 @@ func TestIsBlockedIP(t *testing.T) {
 
 	t.Run("allow", func(t *testing.T) {
 		for _, tc := range testCases {
-			blocked, rule := allowCtx.isBlockedIP(tc.ip)
+			blocked, rule := allowManager.isBlockedIP(tc.ip)
 			assert.Equal(t, !tc.wantBlocked, blocked)
 			assert.Equal(t, tc.wantRule, rule)
 		}
@@ -158,7 +201,7 @@ func TestIsBlockedIP(t *testing.T) {
 
 	t.Run("block", func(t *testing.T) {
 		for _, tc := range testCases {
-			blocked, rule := blockCtx.isBlockedIP(tc.ip)
+			blocked, rule := blockManager.isBlockedIP(tc.ip)
 			assert.Equal(t, tc.wantBlocked, blocked)
 			assert.Equal(t, tc.wantRule, rule)
 		}

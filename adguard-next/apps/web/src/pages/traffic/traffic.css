@@ -1,53 +1,50 @@
 .traffic {
   display: grid;
   gap: 16px;
-  max-width: 880px;
-}
-
-.traffic__cards {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.traffic__value {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .traffic__chart svg {
   width: 100%;
-  height: 160px;
+  height: 280px;
   display: block;
 }
 
-.traffic__line {
-  fill: none;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  transition: stroke-width var(--motion-fast) var(--motion-ease);
-}
-
-.traffic__line--down {
-  stroke: var(--primary);
-}
-
-.traffic__line--up {
-  stroke: var(--tertiary, var(--secondary));
-}
-
-.traffic__legend {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+.traffic__gauge {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
   gap: 8px;
-  margin-top: 8px;
-  font-size: 0.875rem;
+}
+
+/* Label sejajar dengan garis: atas, tengah, nol, tengah, bawah. */
+.traffic__yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 11px;
+  line-height: 12px;
   color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic__times {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0 84px;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .traffic__times span:nth-child(even) {
+    visibility: hidden;
+  }
+}
+
+.traffic__grid {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
 }
 
 .traffic__swatch {
@@ -63,12 +60,7 @@
 }
 
 .traffic__swatch--up {
-  background: var(--tertiary, var(--secondary));
-}
-
-.traffic__peak {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
+  background: var(--warning);
 }
 
 .traffic__empty,
@@ -144,3 +136,24 @@
 .traffic__tip i {
   margin: 0 4px 0 0;
 }
+
+.traffic__area--down { fill: var(--primary); }
+.traffic__area--up { fill: var(--warning); }
+.traffic__mid { stroke: var(--outline); }
+.traffic__now { display: flex; gap: 32px; margin: 16px 0; }
+.traffic__now dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 48px; line-height: 52px; min-width: 6ch; }
+.traffic__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 24px 0 0; }
+.traffic__now dt, .traffic__facts dt { color: var(--on-surface-variant); font-size: 12px; }
+.traffic__facts dd { margin: 4px 0 0; }
+.traffic__now, .traffic__facts, .traffic__table { font-variant-numeric: tabular-nums; }
+.traffic__table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.traffic__table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--on-surface-variant); }
+.traffic__table th, .traffic__table td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--outline-variant); }
+.traffic__table td:not(:first-child) { width: 1%; white-space: nowrap; }
+.traffic__domain { overflow-wrap: anywhere; background: linear-gradient(var(--primary), var(--primary)) left bottom / var(--share) 2px no-repeat; }
+.traffic__total { margin: 16px 0; }
+.traffic__total strong { font-size: 24px; font-weight: 500; }
+.traffic__days { display: flex; align-items: stretch; gap: 4px; height: 96px; }
+.traffic__days span { display: flex; flex: 1; align-items: flex-end; border-bottom: 1px solid var(--outline-variant); }
+.traffic__days i { width: 100%; min-height: 1px; border-radius: 2px 2px 0 0; background: var(--primary); }
+.traffic__axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--on-surface-variant); }

@@ -20,7 +20,6 @@
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 1440px;
   margin: 0;
   /* Hanya area ini yang scroll; header dan navigasi tidak ikut bergerak. */
   overflow-y: auto;

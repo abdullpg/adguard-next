@@ -1,7 +1,6 @@
 .blocked {
   display: grid;
   gap: 16px;
-  max-width: 880px;
 }
 
 .blocked__hint {

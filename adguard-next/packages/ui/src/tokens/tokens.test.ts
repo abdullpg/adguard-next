@@ -75,14 +75,14 @@ it('prefers-color-scheme dark block matches data-theme="dark"', () => {
 
 it('light theme uses the product palette', () => {
   expect(light).toMatchObject({
-    primary: '#2456a6',
-    'primary-container': '#d9e7ff',
-    surface: '#f8f9fa',
-    'surface-container': '#f0f1f4',
-    'on-surface': '#191c20',
-    'on-surface-variant': '#5f6368',
-    success: '#217346',
-    warning: '#9a5b00',
-    error: '#ba1a1a',
+    primary: '#0a6674',
+    'primary-container': '#c5e8ed',
+    surface: '#edf2f1',
+    'surface-container': '#e2eae9',
+    'on-surface': '#10262d',
+    'on-surface-variant': '#476068',
+    success: '#1f6b45',
+    warning: '#7f5300',
+    error: '#a8321f',
   });
 });

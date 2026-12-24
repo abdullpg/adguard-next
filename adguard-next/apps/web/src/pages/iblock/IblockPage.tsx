@@ -95,16 +95,19 @@ export const IblockPage = () => {
 
       <Card title="iBlock for Brave">
         <ListItem
-          headline="iBlock 1.3.1, based on uBlock Origin 1.77.4"
+          headline="iBlock 1.4.0, based on uBlock Origin 1.78.2"
           supporting="Reports what it blocks, and why, to Sluice on this machine. It does not update by itself."
           trailing={<a class="privacy__download" href="/control/iblock/extension.zip" download="iblock.zip">Download</a>}
         />
+        <details open={browser.blocked() === 0}>
+        <summary>How to install</summary>
         <ol class="privacy__steps">
           <li>Unzip the download into a folder you will keep. Do not share it: it holds your report token.</li>
           <li>Open brave://extensions and turn on Developer mode.</li>
           <li>Choose Load unpacked and pick that folder.</li>
           <li>Turn off the other uBlock Origin so pages are not filtered twice.</li>
         </ol>
+        </details>
       </Card>
 
       <Show when={note()}>

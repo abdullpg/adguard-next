@@ -4,6 +4,8 @@ import { Banner, Button, Card, ListItem, Switch, Tabs, type TabItem, Skeleton, S
 import { api, type SpeedtestState, type TrafficPoint } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 import { onStreamChange, useStream } from '../../app/stream';
+import { navigate } from '../../app/router';
+import { BrowserTraffic } from './BrowserTraffic';
 import './traffic.css';
 
 type Source = 'warp' | 'uplink';
@@ -14,7 +16,7 @@ const SOURCES: TabItem<Source>[] = [
 ];
 
 /** Ukuran byte dalam satuan biner, dengan dua angka desimal untuk satuan besar. */
-const bytes = (n: number) => {
+export const bytes = (n: number) => {
   if (n < 1024) return `${n} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
   let v = n / 1024;
@@ -28,13 +30,26 @@ const bytes = (n: number) => {
 
 const rate = (bps: number) => `${bytes(Math.round(bps))}/s`;
 
+/** Batas skala yang mudah dibaca: 1, 2, atau 5 kali pangkat sepuluh dalam satuannya, minimal 1 KB/s. */
+export const niceRate = (bps: number) => {
+  const unit = 1024 ** Math.max(1, Math.floor(Math.log(Math.max(1, bps)) / Math.log(1024)));
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1024].find((s) => s * unit >= bps)!;
+
+  return step * unit;
+};
+
 const time = (ms: number) =>
-  new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+const dateTime = (ms: number) =>
+  new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Grafik garis sederhana, tanpa pustaka. Dua seri: unduh dan unggah. */
 const Chart = (props: { points: TrafficPoint[]; source: Source }) => {
   const W = 640;
-  const H = 160;
+  const H = 240;
 
   const series = createMemo(() => {
     const pick = (p: TrafficPoint) =>
@@ -44,7 +59,8 @@ const Chart = (props: { points: TrafficPoint[]; source: Source }) => {
     return props.points.map(pick);
   });
 
-  const max = createMemo(() => Math.max(1, ...series().flat()));
+  // Tiap arah punya skala sendiri, supaya unggahan kecil tetap terbaca di samping unduhan besar.
+  const peak = createMemo(() => [0, 1].map((i) => niceRate(Math.max(0, ...series().map((v) => v[i]!)))));
   const [hover, setHover] = createSignal<number | null>(null);
   const move = (e: PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -60,21 +76,28 @@ const Chart = (props: { points: TrafficPoint[]; source: Source }) => {
     e.preventDefault();
   };
 
-  const line = (idx: number) => {
+  // Unduh tumbuh ke atas dan unggah ke bawah dari garis tengah, dengan skala yang sama.
+  const MID = H / 2;
+  const area = (idx: number) => {
     const n = series().length;
     if (n < 2) return '';
-    return series()
-      .map((v, i) => {
-        const x = (i / (n - 1)) * W;
-        const y = H - (v[idx] / max()) * (H - 8) - 4;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
+    const dir = idx === 0 ? -1 : 1;
+    const pts = series().map((v, i) => `${((i / (n - 1)) * W).toFixed(1)},${(MID + dir * (v[idx]! / peak()[idx]!) * (MID - 4)).toFixed(1)}`);
+
+    return `M0,${MID} L${pts.join(' L')} L${W},${MID} Z`;
   };
 
   return (
     <div class="traffic__chart">
       <Show when={series().length >= 2} fallback={<p class="traffic__empty">Collecting samples…</p>}>
+        <div class="traffic__gauge">
+        <div class="traffic__yaxis" aria-hidden="true">
+          <span>{rate(peak()[0]!)}</span>
+          <span>{rate(peak()[0]! / 2)}</span>
+          <span>0</span>
+          <span>{rate(peak()[1]! / 2)}</span>
+          <span>{rate(peak()[1]!)}</span>
+        </div>
         <div
           class="traffic__plot"
           tabindex="0"
@@ -86,8 +109,11 @@ const Chart = (props: { points: TrafficPoint[]; source: Source }) => {
           onBlur={() => setHover(null)}
         >
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-            <polyline class="traffic__line traffic__line--down" points={line(0)} />
-            <polyline class="traffic__line traffic__line--up" points={line(1)} />
+            {[0, 0.25, 0.75, 1].map((f) => <line class="traffic__grid" x1="0" x2={W} y1={4 + f * (H - 8)} y2={4 + f * (H - 8)} vector-effect="non-scaling-stroke" />)}
+            {[0, 1, 2, 3, 4, 5, 6].map((k) => <line class="traffic__grid" x1={(W * k) / 6} x2={(W * k) / 6} y1="0" y2={H} vector-effect="non-scaling-stroke" />)}
+            <path class="traffic__area traffic__area--down" d={area(0)} />
+            <path class="traffic__area traffic__area--up" d={area(1)} />
+            <line class="traffic__mid" x1="0" x2={W} y1={MID} y2={MID} vector-effect="non-scaling-stroke" />
             <Show when={hover() !== null}>
               <line class="traffic__cursor" x1={(hover()! / (series().length - 1)) * W} x2={(hover()! / (series().length - 1)) * W} y1="0" y2={H} vector-effect="non-scaling-stroke" />
             </Show>
@@ -100,10 +126,12 @@ const Chart = (props: { points: TrafficPoint[]; source: Source }) => {
             </div>
           </Show>
         </div>
-        <div class="traffic__legend">
-          <span class="traffic__swatch traffic__swatch--down" /> Download
-          <span class="traffic__swatch traffic__swatch--up" /> Upload
-          <span class="traffic__peak">Peak {rate(max())}</span>
+        </div>
+        {/* Waktu nyata sampel di tiap garis tegak. */}
+        <div class="traffic__times" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+            <span>{clock(props.points[Math.round(((props.points.length - 1) * k) / 6)]!.at)}</span>
+          ))}
         </div>
       </Show>
     </div>
@@ -175,19 +203,21 @@ const SpeedtestCard = () => {
               </Button>
             </div>
             <Show when={s().results.length > 0} fallback={<p class="traffic__empty">No results yet.</p>}>
-              <ul class="traffic__list">
-                {s()
-                  .results.slice(-8)
-                  .reverse()
-                  .map((r) => (
-                    <li>
-                      <span>{time(r.at)}</span>
-                      <span>↓ {r.down_mbps.toFixed(1)} Mbit/s</span>
-                      <span>↑ {r.up_mbps.toFixed(1)} Mbit/s</span>
-                      <span>{r.error ? r.error : 'ok'}</span>
-                    </li>
-                  ))}
-              </ul>
+              <table class="traffic__table">
+                <thead><tr><th>When</th><th>Download</th><th>Upload</th><th>Result</th></tr></thead>
+                <tbody>
+                  <For each={s().results.slice(-8).reverse()}>
+                    {(r) => (
+                      <tr>
+                        <td>{dateTime(r.at)}</td>
+                        <td>{r.down_mbps.toFixed(1)} Mbit/s</td>
+                        <td>{r.up_mbps.toFixed(1)} Mbit/s</td>
+                        <td>{r.error || 'Done'}</td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
             </Show>
           </>
         )}
@@ -217,58 +247,43 @@ export const TrafficPage = () => {
       <Show when={data()} fallback={<Skeleton label="traffic" lines={4} />}>
         {(d) => (
           <>
-            <Show when={!d().warp_present && source() === 'warp'}>
-              <Banner message="WARP interface is not up. Connect WARP in Settings to see tunnel traffic." />
+            {/* Satu banner untuk semua peringatan, supaya grafik tidak terdorong ke bawah. */}
+            <Show when={d().alerts.length > 0}>
+              <Banner
+                tone="warning"
+                message={d().alerts.join(' ')}
+                action={d().alerts.some((a) => a.includes('WARP')) ? { label: 'Open WARP', onClick: () => navigate('warp') } : undefined}
+              />
             </Show>
 
-            <For each={d().alerts}>{(alert) => <Banner message={alert} />}</For>
-
-            <Tabs items={SOURCES} value={source()} onChange={setSource} label="Traffic source" />
-
-            <div class="traffic__cards">
-              <Card title="Download" hint="Current receive speed, refreshed every 2 seconds.">
-                <p class="traffic__value">{rate(down())}</p>
-              </Card>
-              <Card title="Upload" hint="Current send speed, refreshed every 2 seconds.">
-                <p class="traffic__value">{rate(up())}</p>
-              </Card>
-            </div>
-
-            <Card title="Total since start" hint="Bytes counted on this interface since it came up. They reset when the interface restarts.">
-              <ListItem
-                headline="Downloaded"
-                trailing={<span>{bytes(source() === 'warp' ? totals()?.warp_rx ?? 0 : totals()?.up_rx ?? 0)}</span>}
-              />
-              <ListItem
-                headline="Uploaded"
-                trailing={<span>{bytes(source() === 'warp' ? totals()?.warp_tx ?? 0 : totals()?.up_tx ?? 0)}</span>}
-              />
-              <ListItem hint="The real network interface that carries traffic when WARP is off or underneath it." headline="Physical link" trailing={<span>{d().uplink || '—'}</span>} />
+            <Card title="Live traffic" hint="Last hour. Hover or use the arrow keys to read each sample. Totals count from when the network card last started.">
+              <Tabs items={SOURCES} value={source()} onChange={setSource} label="Traffic source" />
+              <dl class="traffic__now">
+                <div><dt><i class="traffic__swatch traffic__swatch--down" /> Download</dt><dd>{rate(down())}</dd></div>
+                <div><dt><i class="traffic__swatch traffic__swatch--up" /> Upload</dt><dd>{rate(up())}</dd></div>
+              </dl>
+              <Chart points={d().history} source={source()} />
+              <dl class="traffic__facts">
+                <div><dt>Total downloaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_rx ?? 0 : totals()?.up_rx ?? 0)}</dd></div>
+                <div><dt>Total uploaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_tx ?? 0 : totals()?.up_tx ?? 0)}</dd></div>
+                <div><dt>Network card</dt><dd>{d().uplink || '—'}</dd></div>
+                <Show when={source() === 'warp' && d().warp}>
+                  {(w) => (
+                    <>
+                      <div><dt>Latency</dt><dd>{w().latency_ms} ms</dd></div>
+                      <div><dt>Estimated loss</dt><dd>{w().loss_pct}%</dd></div>
+                      <div><dt>Protocol</dt><dd>{w().protocol || '—'}</dd></div>
+                      <div><dt>Cloudflare location</dt><dd>{w().colo || '—'}</dd></div>
+                      <div><dt>Last handshake</dt><dd>{w().handshake || '—'}</dd></div>
+                    </>
+                  )}
+                </Show>
+              </dl>
             </Card>
 
-            <Show when={source() === 'warp' && d().warp}>
-              {(w) => (
-                <Card title="WARP tunnel">
-                  <ListItem hint="Round trip time to the WARP edge. Lower is better." headline="Latency" trailing={<span>{w().latency_ms} ms</span>} />
-                  <ListItem hint="Estimated share of packets lost on the tunnel." headline="Estimated loss" trailing={<span>{w().loss_pct}%</span>} />
-                  <ListItem hint="Tunnel protocol in use." headline="Protocol" trailing={<span>{w().protocol || '—'}</span>} />
-                  <ListItem hint="Cloudflare data center your traffic exits through." headline="Colo" trailing={<span>{w().colo || '—'}</span>} />
-                  <ListItem hint="When the tunnel last renewed its keys. A very old value can mean the tunnel is idle or stuck." headline="Last handshake" trailing={<span>{w().handshake || '—'}</span>} />
-                </Card>
-              )}
-            </Show>
+            <BrowserTraffic />
 
             <SpeedtestCard />
-
-            <Card title="Last hour" hint="Hover or use the arrow keys on the chart to read each sample.">
-              <Chart points={d().history} source={source()} />
-              <Show when={d().history.length > 0}>
-                <p class="traffic__hint">
-                  Updated {time(d().history[d().history.length - 1].at)}. Samples are kept in memory, so history resets
-                  when Sluice restarts.
-                </p>
-              </Show>
-            </Card>
 
             <Show when={source() === 'warp' && d().warp_history.length > 0}>
               <Card title="WARP latency history">
@@ -290,10 +305,8 @@ export const TrafficPage = () => {
           </>
         )}
       </Show>
-      <Show when={!data()}>
-        <button type="button" onClick={() => void refetch()}>
-          Retry
-        </button>
+      <Show when={data.error}>
+        <Banner tone="error" message="Could not load traffic data." action={{ label: 'Retry', onClick: () => void refetch() }} />
       </Show>
     </div>
   );

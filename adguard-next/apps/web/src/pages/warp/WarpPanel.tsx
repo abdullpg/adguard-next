@@ -19,15 +19,19 @@ export const WarpPanel = () => {
   const [splitNote, setSplitNote] = createSignal('');
   const [newHost, setNewHost] = createSignal('');
 
-  const addHost = async (host = newHost().trim()) => {
+  // Orang sering menempel URL utuh; yang dipakai hanya nama hostnya.
+  const toHost = (value: string) => value.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#:]/)[0]!;
+
+  const addHost = async (input = newHost()) => {
+    const host = toHost(input);
     if (!host) return;
     setSplitBusy(true);
     setSplitNote('');
     try {
       setSplitHosts(await api.warpSplitHostAdd(host));
-      if (host === newHost().trim()) setNewHost('');
-    } catch {
-      setSplitNote('Could not add the host. Check that WARP is in consumer mode and the domain is valid.');
+      if (input === newHost()) setNewHost('');
+    } catch (e) {
+      setSplitNote(`Could not add ${host}: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setSplitBusy(false);
       void refetchSplit();
@@ -236,6 +240,11 @@ export const WarpPanel = () => {
         <p class="split-desc">
           These hosts bypass WARP and go out directly. Requires consumer WARP, not Zero Trust.
         </p>
+        <ol class="split-order">
+          <li>Sluice DNS answers first. A blocked name stops here.</li>
+          <li>A host listed below goes straight to your internet provider and sees your own address.</li>
+          <li>Everything else goes through WARP. Snowflake too, because its clients have no fixed address to list.</li>
+        </ol>
 
         <div class="split-presets">
           <span class="split-presets__label">Preset</span>

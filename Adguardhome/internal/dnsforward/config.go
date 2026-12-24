@@ -28,6 +28,7 @@ import (
 	"github.com/AdguardTeam/golibs/stringutil"
 	"github.com/AdguardTeam/golibs/timeutil"
 	"github.com/AdguardTeam/golibs/validate"
+	"github.com/c2h5oh/datasize"
 )
 
 // Config represents the DNS filtering configuration of AdGuard Home.  The zero
@@ -77,6 +78,7 @@ type Config struct {
 	FallbackDNS []string `yaml:"fallback_dns"`
 
 	// UpstreamMode determines the logic through which upstreams will be used.
+	// It must be valid.
 	UpstreamMode proxy.UpstreamMode `yaml:"upstream_mode"`
 
 	// FastestTimeout replaces the default timeout for dialing IP addresses
@@ -108,6 +110,8 @@ type Config struct {
 	CacheEnabled bool `yaml:"cache_enabled"`
 
 	// CacheSize is the DNS cache size (in bytes).
+	//
+	// TODO(f.setrakov): Use [datasize.ByteSize].
 	CacheSize uint32 `yaml:"cache_size"`
 
 	// CacheMinTTL is the override TTL value (minimum) received from upstream
@@ -201,7 +205,8 @@ type TLSConfig struct {
 	QUICListenAddrs []*net.UDPAddr
 
 	// HTTPSListenAddrs should be the addresses AdGuard Home is listening on for
-	// DoH connections.  These addresses are announced with DDR.  Each item in
+	// DoH connections.  These addresses are announced with DDR.  The field is
+	// set only if at least one DoH route is configured.  Each item in
 	// the list must be non-nil.
 	HTTPSListenAddrs []netip.AddrPort
 
@@ -385,7 +390,7 @@ func (s *Server) newProxyConfig(ctx context.Context) (conf *proxy.Config, err er
 		srvConf.CacheMaxTTL,
 	)
 	if err != nil {
-		// Don't wrap the error since it's informative enough as is.
+		// Don't wrap the error, because it's informative enough as is.
 		return nil, err
 	}
 
@@ -433,14 +438,13 @@ func prepareCacheConfig(
 	maxTTL uint32,
 ) (prepared *proxy.Config, err error) {
 	if isEnabled {
-		cacheSize := int(size)
-		err = validate.Positive("cache_size", cacheSize)
+		err = validate.Positive("cache_size", size)
 		if err != nil {
 			return nil, fmt.Errorf("cache_enabled is true: %w", err)
 		}
 
 		conf.CacheEnabled = true
-		conf.CacheSizeBytes = cacheSize
+		conf.CacheSizeBytes = datasize.ByteSize(size)
 	}
 
 	err = validateCacheTTL(minTTL, maxTTL)
@@ -470,11 +474,11 @@ func parseBogusNXDOMAIN(confBogusNXDOMAIN []string) (subnets []netip.Prefix, err
 // is configured
 func (s *Server) initDefaultSettings() {
 	if len(s.conf.UpstreamDNS) == 0 {
-		s.conf.UpstreamDNS = defaultDNS
+		s.conf.UpstreamDNS = defaultDNSUpstream
 	}
 
 	if len(s.conf.BootstrapDNS) == 0 {
-		s.conf.BootstrapDNS = defaultBootstrap
+		s.conf.BootstrapDNS = defaultDNSBootstrap
 	}
 
 	if s.conf.UDPListenAddrs == nil {
@@ -516,24 +520,37 @@ func (s *Server) prepareIpsetListSettings(ctx context.Context) (ipsets []string,
 	return ipsets, nil
 }
 
+// upstreamsFromFile returns the upstream DNS servers read from the file at
+// fileName.  Empty lines and comments are filtered out.  fileName must not be
+// empty.
+func upstreamsFromFile(fileName string) (upstreams []string, err error) {
+	// #nosec G304,G703 -- Trust the path explicitly given by the user.
+	data, err := os.ReadFile(fileName)
+	if err != nil {
+		// Don't wrap the error because it's informative enough as is.
+		return nil, err
+	}
+
+	// TODO(e.burkov):  Reduce the memory consumption.
+	upstreams = stringutil.SplitTrimmed(string(data), "\n")
+
+	return stringutil.FilterOut(upstreams, aghnet.IsCommentOrEmpty), nil
+}
+
 // loadUpstreams parses upstream DNS servers from the configured file or from
 // the configuration itself.  l must not be nil.
 func (conf *ServerConfig) loadUpstreams(
 	ctx context.Context,
 	l *slog.Logger,
-) (upstreams []string, err error) {
+) (upstreams []string, isFile bool, err error) {
 	if conf.UpstreamDNSFileName == "" {
-		return stringutil.FilterOut(conf.UpstreamDNS, aghnet.IsCommentOrEmpty), nil
+		return stringutil.FilterOut(conf.UpstreamDNS, aghnet.IsCommentOrEmpty), false, nil
 	}
 
-	var data []byte
-	// #nosec G703 -- Trust the path explicitly given by the user.
-	data, err = os.ReadFile(conf.UpstreamDNSFileName)
+	upstreams, err = upstreamsFromFile(conf.UpstreamDNSFileName)
 	if err != nil {
-		return nil, fmt.Errorf("reading upstream from file: %w", err)
+		return nil, true, fmt.Errorf("reading upstream file: %w", err)
 	}
-
-	upstreams = stringutil.SplitTrimmed(string(data), "\n")
 
 	l.DebugContext(
 		ctx,
@@ -542,7 +559,7 @@ func (conf *ServerConfig) loadUpstreams(
 		"filename", conf.UpstreamDNSFileName,
 	)
 
-	return stringutil.FilterOut(upstreams, aghnet.IsCommentOrEmpty), nil
+	return upstreams, true, nil
 }
 
 // collectListenAddr adds addrPort to addrs.  It also adds its port to
@@ -666,7 +683,7 @@ func (conf *ServerConfig) ourAddrsSet(
 		var ifaceAddrs []netip.Addr
 		ifaceAddrs, err = aghnet.CollectAllIfacesAddrs()
 		if err != nil {
-			// Don't wrap the error since it's informative enough as is.
+			// Don't wrap the error, because it's informative enough as is.
 			return nil, err
 		}
 
@@ -765,7 +782,7 @@ func (s *Server) replaceGetCertificate(orig *tls.Config) {
 	orig.GetCertificate = func(chi *tls.ClientHelloInfo) (cert *tls.Certificate, err error) {
 		cert, err = origGetCert(chi)
 		if err != nil {
-			// Don't wrap the error, because it is informative enough as is.
+			// Don't wrap the error, because it's informative enough as is.
 			return nil, err
 		}
 		if cert == nil || cert.Leaf == nil {

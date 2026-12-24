@@ -71,3 +71,27 @@ func TestIsLoopbackAddr(t *testing.T) {
 	assert.False(t, isLoopbackAddr("192.168.1.2:3000"))
 	assert.False(t, isLoopbackAddr("evil.example:3000"))
 }
+
+func TestLocalDay(t *testing.T) {
+	midnight := time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local)
+
+	assert.EqualValues(t, 1, localDay(midnight)-localDay(midnight.Add(-time.Second)))
+	assert.Equal(t, localDay(midnight), localDay(midnight.Add(23*time.Hour)))
+}
+
+func TestIblockTraffic(t *testing.T) {
+	s := &iblockStore{clients: map[string]*iblockClient{}}
+	token, err := s.add("a", "u")
+	require.NoError(t, err)
+
+	now := time.Now()
+	require.Error(t, s.addTraffic("wrong", nil, now))
+	require.NoError(t, s.addTraffic(token, map[string]iblockFlow{"a.com": {2, 100}, "bad host!": {1, 1}, "b.com": {1, -5}}, now))
+	require.NoError(t, s.addTraffic(token, map[string]iblockFlow{"a.com": {1, 50}}, now))
+
+	got := s.snapshot()
+	require.Len(t, got, 1)
+	assert.EqualValues(t, 150, got[0].DailyBytes[iblockMaxDays-1])
+	assert.EqualValues(t, 3, got[0].DailyRequests[iblockMaxDays-1])
+	assert.Equal(t, []iblockHostFlow{{Domain: "a.com", Requests: 3, Bytes: 150}}, got[0].TopBytes)
+}

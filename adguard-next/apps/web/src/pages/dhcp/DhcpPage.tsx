@@ -11,6 +11,7 @@ export const DhcpPage = () => {
   return (
     <div class="dhcp">
       <StaleNote since={staleSince()} />
+      <Show when={!dhcp.error} fallback={<Banner message="DHCP status is not available. Sluice cannot run a DHCP server on Windows." />}>
       <Show when={dhcp()} fallback={<Skeleton label="DHCP status" lines={4} />}>
         {(d) => (
           <>
@@ -26,6 +27,7 @@ export const DhcpPage = () => {
             <Banner message="Read only. Changing DHCP settings here is not available yet." />
           </>
         )}
+      </Show>
       </Show>
     </div>
   );

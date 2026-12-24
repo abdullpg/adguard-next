@@ -1,7 +1,6 @@
 .top-page {
   display: grid;
   gap: 16px;
-  max-width: 880px;
 }
 
 .top-page__bar {

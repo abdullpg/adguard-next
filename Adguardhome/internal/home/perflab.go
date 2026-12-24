@@ -2,11 +2,9 @@ package home
 
 import (
 	"net/http"
-	"os"
 	"runtime"
 	"sort"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -215,13 +213,8 @@ func processStats(now time.Time) perfProcess {
 		CPUPercent: -1,
 	}
 
-	if b, err := os.ReadFile("/proc/self/statm"); err == nil {
-		if f := strings.Fields(string(b)); len(f) > 1 {
-			if pages, err := strconv.ParseFloat(f[1], 64); err == nil {
-				p.RSSMB = pages * float64(os.Getpagesize()) / (1 << 20)
-			}
-		}
-	}
+	rss, _ := procMemory()
+	p.RSSMB = float64(rss) / (1 << 20)
 
 	ticks, ok := procCPUSeconds()
 	if !ok {
@@ -239,35 +232,6 @@ func processStats(now time.Time) perfProcess {
 	}
 
 	return p
-}
-
-// procCPUSeconds returns user+system CPU seconds of this process.  It assumes
-// the usual 100 clock ticks per second of Linux.
-func procCPUSeconds() (secs float64, ok bool) {
-	b, err := os.ReadFile("/proc/self/stat")
-	if err != nil {
-		return 0, false
-	}
-
-	s := string(b)
-	// The command name is in parentheses and may contain spaces.
-	end := strings.LastIndexByte(s, ')')
-	if end < 0 {
-		return 0, false
-	}
-
-	f := strings.Fields(s[end+1:])
-	if len(f) < 13 {
-		return 0, false
-	}
-
-	ut, err1 := strconv.ParseFloat(f[11], 64)
-	st, err2 := strconv.ParseFloat(f[12], 64)
-	if err1 != nil || err2 != nil {
-		return 0, false
-	}
-
-	return (ut + st) / 100, true
 }
 
 // handlePerformance is the handler for the GET /control/performance HTTP API.

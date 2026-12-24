@@ -1,6 +1,9 @@
 package configmgr
 
 import (
+	"github.com/AdguardTeam/AdGuardHome/internal/schedule"
+	"math"
+
 	"github.com/AdguardTeam/AdGuardHome/internal/client"
 	"github.com/AdguardTeam/golibs/errors"
 	"github.com/AdguardTeam/golibs/validate"
@@ -59,11 +62,16 @@ type Client struct {
 	// UID is the unique identifier of the persistent client.
 	UID client.UID `yaml:"uid"`
 
-	// UpstreamsCacheSize is the DNS cache size.
+	// UpstreamsCacheSize is the DNS cache size.  It must not be greater than
+	// [math.MaxUint32].
 	UpstreamsCacheSize datasize.ByteSize `yaml:"upstreams_cache_size"`
 
 	// FilteringEnabled indicates if filtering is enabled for the client.
 	FilteringEnabled bool `yaml:"filtering_enabled"`
+
+	// FilteringSchedule forces filtering on for the client in the given time
+	// ranges.
+	FilteringSchedule *schedule.Weekly `yaml:"filtering_schedule,omitempty"`
 
 	// IgnoreQueryLog indicates if the client's queries are excluded from the
 	// query log.
@@ -117,5 +125,5 @@ func (c *Client) Validate() (err error) {
 
 	// TODO(d.kolyshev):  Add more validations.
 
-	return nil
+	return validate.NoGreaterThan("upstreams_cache_size", c.UpstreamsCacheSize, math.MaxUint32)
 }

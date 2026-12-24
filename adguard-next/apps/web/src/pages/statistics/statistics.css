@@ -1,7 +1,6 @@
 .statistics {
   display: grid;
   gap: 16px;
-  max-width: 880px;
 }
 
 .statistics__hint {

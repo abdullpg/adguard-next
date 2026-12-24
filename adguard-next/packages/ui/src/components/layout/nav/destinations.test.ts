@@ -28,7 +28,7 @@ describe('navigation', () => {
   });
 
   it('builds a group > page breadcrumb', () => {
-    expect(breadcrumb('query-log')).toEqual(['Observability', 'Query log']);
+    expect(breadcrumb('query-log')).toEqual(['Overview', 'Query log']);
     expect(breadcrumb('nope')).toEqual([]);
   });
 });

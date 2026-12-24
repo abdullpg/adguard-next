@@ -2,6 +2,18 @@
 
 Sluice memakai nomor versi sendiri; iBlock (ekstensi browser) juga.
 
+## Sluice 1.2.0 — 2026-12-24
+
+- Server digabung dengan AdGuard Home **v1.0.3** (termasuk perbaikan keamanan GHSA-8xv2-p3c9-j63f dan GHSA-m4q5-2f42-6fcx). Skema config naik dari 34 ke 35; nilai pengaturan tidak berubah.
+- Privacy: kartu **Is everything going through Sluice?** menambah adapter internet, secure DNS tiap browser (Brave, Chrome, Edge di Windows), dan laporan iBlock terakhir.
+- Privacy: Windows dengan aturan NRPT ke Sluice tidak lagi dilaporkan bocor hanya karena adapter punya DNS sendiri.
+- Panel dirancang ulang: menu dikelompokkan dengan tab, dua kolom di layar lebar, garis bantu pada grafik.
+- Perbaikan: mode MASQUE di halaman WARP selalu tampil sebagai pilihan pertama setelah refresh, padahal sudah tersimpan.
+- Perbaikan: Blocked services memakai `/blocked_services/get` dan `/update` karena API lama dihapus upstream; jadwal blokir dipertahankan.
+- API lama yang dihapus upstream juga hilang di sini (`querylog_info`, `querylog_config`, `stats_info`, `stats_config`, `safesearch/enable|disable`, `clients/find`, `blocked_services/list|set|services`, `i18n/*`). Klien pihak ketiga yang lama perlu diperbarui.
+- `release.sh` juga membangun Windows (amd64 dan arm64).
+- Akurasi trafik dan iBlock: celah sampling tidak lagi dihitung, blokir dicatat pada jam kejadiannya, entri broadcast dan multicast tidak dianggap perangkat.
+
 ## Sluice 1.1.0 — 2026-12-19
 
 - Halaman **Privacy**: cek kebocoran, "Check a site", proxy Snowflake di dalam binary (mati bawaan).
@@ -16,7 +28,12 @@ Sluice memakai nomor versi sendiri; iBlock (ekstensi browser) juga.
 
 ## iBlock
 
-Berbasis uBlock Origin 1.77.4 (GPL-3.0).
+Berbasis uBlock Origin 1.78.2 (GPL-3.0).
+
+### 1.4.0
+- Dasar naik ke uBlock Origin 1.78.2 (termasuk perbaikan keamanannya). Butuh Chromium 119 atau lebih baru.
+- Perbaikan untuk 1.78: mesin filter pindah ke `µBlock.staticNetFilteringEngine`; `build.sh` sekarang gagal bila skrip Sluice mengimpor ekspor yang tidak ada.
+- Laporan yang gagal terkirim ke Sluice disimpan dan dikirim ulang.
 
 ### 1.3.1
 - Popup disusun ulang: situs dan sakelar besar, jumlah blokir (buka untuk peta), Advanced options, dua tombol.

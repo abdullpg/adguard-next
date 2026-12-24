@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -182,7 +183,10 @@ func TestDiagHistory_persistsAcrossLoad(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm(), "file must not be readable by others")
+	// Windows has no Unix permission bits; the directory ACL protects the file.
+	if runtime.GOOS != "windows" {
+		assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm(), "file must not be readable by others")
+	}
 
 	// A new history loads what the previous one saved.
 	h2 := &diagHistory{path: path, logger: slog.New(slog.DiscardHandler)}

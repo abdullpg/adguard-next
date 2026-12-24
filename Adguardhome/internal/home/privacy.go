@@ -3,6 +3,7 @@ package home
 import (
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/AdguardTeam/AdGuardHome/internal/aghhttp"
@@ -18,6 +19,13 @@ type privacySystemResp struct {
 	// Local is true if every system resolver is on this machine.
 	Local  bool `json:"local"`
 	Locked bool `json:"locked"`
+	// Adapter is the network card which carries the internet connection.
+	Adapter string `json:"adapter"`
+	// Browsers are the installed browsers.  It is empty outside Windows.
+	Browsers []browserState `json:"browsers"`
+	// IblockSeen is the time of the newest iBlock report, in milliseconds, or
+	// zero if there was none.
+	IblockSeen int64 `json:"iblock_seen"`
 }
 
 // parseResolvConf returns the nameservers of a resolv.conf.
@@ -41,11 +49,14 @@ func parseResolvConf(data string) (resp privacySystemResp) {
 // handlePrivacySystem is the handler for the GET /control/privacy/system HTTP
 // API.
 func (web *webAPI) handlePrivacySystem(w http.ResponseWriter, r *http.Request) {
-	// A missing or unreadable file reports no resolvers.
-	data, _ := os.ReadFile("/etc/resolv.conf")
-	resp := parseResolvConf(string(data))
+	resp := systemResolvers()
 	_, err := os.Stat(systemDNSLockFile)
-	resp.Locked = err == nil
+	resp.Locked = err == nil || resp.Locked
+	resp.Adapter = defaultIface()
+	resp.Browsers = installedBrowsers(filepath.Join(os.Getenv("SystemDrive")+`\`, "Users"))
+	for _, c := range iblock.snapshot() {
+		resp.IblockSeen = max(resp.IblockSeen, c.LastSeen.UnixMilli())
+	}
 
 	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, &resp)
 }

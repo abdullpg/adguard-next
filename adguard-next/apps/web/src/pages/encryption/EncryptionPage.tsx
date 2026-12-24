@@ -191,7 +191,7 @@ export const EncryptionPage = () => {
                 <Card title="Certificate status">
                   <ListItem headline="Subject" trailing={<span>{c().subject || '—'}</span>} />
                   <ListItem headline="Issuer" trailing={<span>{c().issuer || '—'}</span>} />
-                  <ListItem headline="Valid until" trailing={<span>{c().not_after || '—'}</span>} />
+                  <ListItem headline="Valid until" trailing={<span>{c().not_after && !c().not_after!.startsWith('0001-') ? new Date(c().not_after!).toLocaleString() : '—'}</span>} />
                   <ListItem
                     headline="Names"
                     trailing={<span>{c().dns_names && c().dns_names!.length > 0 ? c().dns_names!.join(', ') : '—'}</span>}

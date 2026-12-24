@@ -10,6 +10,7 @@ import { ProtectionModules } from './components/ProtectionModules';
 import { StatCards, type StatItem } from './components/StatCards';
 import { QueriesChart } from './components/QueriesChart';
 import { Donut } from './components/Donut';
+import { SystemCard } from './components/SystemCard';
 import { useBrowserStats } from '../iblock/useBrowserStats';
 import './dashboard.css';
 
@@ -111,14 +112,15 @@ export const DashboardPage = () => {
                   />
                   <Donut
                     title="iBlock top domains"
-                    center={formatNumber(browser.blocked())}
-                    caption="blocked"
+                    center={formatNumber(browser.recent())}
+                    caption="in history"
                     slices={[
                       ...browser.top().slice(0, 3).map(([label, value], i) => ({ label, value, color: ['var(--error)', 'var(--primary)', 'var(--on-surface-variant)'][i] })),
-                      { label: 'Other', value: Math.max(0, browser.blocked() - browser.top().slice(0, 3).reduce((a, [, n]) => a + n, 0)), color: 'var(--outline-variant)' },
+                      { label: 'Other', value: Math.max(0, browser.recent() - browser.top().slice(0, 3).reduce((a, [, n]) => a + n, 0)), color: 'var(--outline-variant)' },
                     ]}
                   />
                 </div>
+                <SystemCard />
                 <div class="dashboard__more">
                   <span class="dashboard__live" data-live={live()}>{live() ? 'Live, updated every second' : 'Updated every 5 seconds'}</span>
                   <Button variant="text" icon="bar_chart" onClick={() => navigate('statistics')}>

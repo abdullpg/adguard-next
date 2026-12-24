@@ -417,16 +417,6 @@ func TestAuth_ServeHTTP_firstRun(t *testing.T) {
 		method:   http.MethodGet,
 		wantCode: http.StatusFound,
 	}, {
-		name:     "change_language",
-		path:     "/control/i18n/change_language",
-		method:   http.MethodGet,
-		wantCode: http.StatusFound,
-	}, {
-		name:     "current_language",
-		path:     "/control/i18n/current_language",
-		method:   http.MethodGet,
-		wantCode: http.StatusFound,
-	}, {
 		name:     "check_config",
 		path:     "/control/install/check_config",
 		method:   http.MethodPost,
@@ -499,9 +489,10 @@ func TestAuth_ServeHTTP_auth(t *testing.T) {
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
 	require.NoError(t, err)
 
-	users := []webUser{{
-		Name:         testUsername,
-		PasswordHash: string(passwordHash),
+	users := []*aghuser.User{{
+		Password: aghuser.NewDefaultPassword(string(passwordHash)),
+		Login:    aghuser.Login(testUsername),
+		ID:       aghuser.NewUserID(),
 	}}
 
 	tempDir := t.TempDir()
@@ -559,16 +550,6 @@ func TestAuth_ServeHTTP_auth(t *testing.T) {
 		method   string
 		wantCode int
 	}{{
-		name:     "change_language",
-		path:     "/control/i18n/change_language",
-		method:   http.MethodPost,
-		wantCode: http.StatusInternalServerError,
-	}, {
-		name:     "current_language",
-		path:     "/control/i18n/current_language",
-		method:   http.MethodGet,
-		wantCode: http.StatusOK,
-	}, {
 		name:     "profile",
 		path:     "/control/profile",
 		method:   http.MethodGet,
@@ -663,21 +644,15 @@ func assertHandlerStatusCode(tb testing.TB, h http.Handler, r *http.Request, wan
 func TestAuth_ServeHTTP_logout(t *testing.T) {
 	storeGlobals(t)
 
-	const (
-		testTTL = 60
-
-		userName     = "name"
-		userPassword = "password"
-	)
-
-	passwordHash, err := bcrypt.GenerateFromPassword([]byte(userPassword), bcrypt.DefaultCost)
-	require.NoError(t, err)
-
 	sessionsDB := filepath.Join(t.TempDir(), "sessions.db")
 
-	users := []webUser{{
-		Name:         userName,
-		PasswordHash: string(passwordHash),
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	require.NoError(t, err)
+
+	users := []*aghuser.User{{
+		Password: aghuser.NewDefaultPassword(string(passwordHash)),
+		Login:    aghuser.Login(testUsername),
+		ID:       aghuser.NewUserID(),
 	}}
 
 	mw := &webMw{}
@@ -714,7 +689,7 @@ func TestAuth_ServeHTTP_logout(t *testing.T) {
 
 	mux := auth.middleware().Wrap(baseMux)
 
-	loginCookie := generateAuthCookie(t, mux, userName, userPassword)
+	loginCookie := generateAuthCookie(t, mux, testUsername, testPassword)
 
 	r := httptest.NewRequest(http.MethodGet, "/control/profile", nil)
 	r.AddCookie(loginCookie)

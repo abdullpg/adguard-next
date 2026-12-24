@@ -35,7 +35,7 @@ export const WarpPage = () => {
               )}
             </Show>
             <p class="warp__note">
-              History is kept in memory and resets when Sluice restarts.{' '}
+              The last hour of history is kept, also across restarts.{' '}
               <button type="button" class="warp__link" onClick={() => navigate('traffic')}>View throughput and latency history</button>
             </p>
           </Card>

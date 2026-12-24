@@ -19,32 +19,16 @@ import (
 	"github.com/AdguardTeam/golibs/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/crypto/bcrypt"
 )
 
 func TestWeb_HandleGetProfile(t *testing.T) {
 	storeGlobals(t)
 
-	const (
-		testTTL = 60
-
-		userName     = "name"
-		userPassword = "password"
-
-		path = "/control/profile"
-	)
-
-	passwordHash, err := bcrypt.GenerateFromPassword([]byte(userPassword), bcrypt.DefaultCost)
-	require.NoError(t, err)
+	const path = "/control/profile"
 
 	tempDir := t.TempDir()
 
 	sessionsDB := filepath.Join(tempDir, "sessions.db")
-
-	user := &webUser{
-		Name:         userName,
-		PasswordHash: string(passwordHash),
-	}
 
 	baseMux := http.NewServeMux()
 
@@ -85,7 +69,7 @@ func TestWeb_HandleGetProfile(t *testing.T) {
 	}))
 
 	require.True(t, t.Run("add_user", func(t *testing.T) {
-		err = auth.addUser(testutil.ContextWithTimeout(t, testTimeout), user, userPassword)
+		err = auth.addUser(testutil.ContextWithTimeout(t, testTimeout), testUsername, testPassword)
 		require.NoError(t, err)
 
 		w := httptest.NewRecorder()
@@ -97,7 +81,7 @@ func TestWeb_HandleGetProfile(t *testing.T) {
 		w = httptest.NewRecorder()
 		r = httptest.NewRequest(http.MethodGet, path, nil)
 
-		loginCookie := generateAuthCookie(t, mux, userName, userPassword)
+		loginCookie := generateAuthCookie(t, mux, testUsername, testPassword)
 		r.AddCookie(loginCookie)
 
 		web.handleGetProfile(w, r)
@@ -147,6 +131,10 @@ func TestWeb_HandlePutProfile(t *testing.T) {
 			Language: "en",
 			Theme:    "invalid_theme",
 		}))
+
+		dataNullTheme = []byte(`{"language":"en","theme":null}`)
+
+		dataEmptyTheme = []byte(`{"language":"en","theme":""}`)
 	)
 
 	testCases := []struct {
@@ -170,10 +158,10 @@ func TestWeb_HandlePutProfile(t *testing.T) {
 		wantBody: "only content-type application/json is allowed\n",
 		wantCode: http.StatusUnsupportedMediaType,
 	}, {
-		req:      newProfileUpdateRequest(http.MethodPut, nil, false),
+		req:      newProfileUpdateRequest(http.MethodPut, nil, true),
 		name:     "empty_body",
-		wantBody: "reading req: EOF\n",
-		wantCode: http.StatusBadRequest,
+		wantBody: `empty body with content-type "application/json" not allowed` + "\n",
+		wantCode: http.StatusUnsupportedMediaType,
 	}, {
 		req:      newProfileUpdateRequest(http.MethodPut, dataInvalidLang, true),
 		name:     "invalid_language",
@@ -182,8 +170,18 @@ func TestWeb_HandlePutProfile(t *testing.T) {
 	}, {
 		req:  newProfileUpdateRequest(http.MethodPut, dataInvalidTheme, true),
 		name: "invalid_theme",
-		wantBody: `reading req: invalid theme "invalid_theme", ` +
-			`supported: "auto", "dark", "light"` + "\n",
+		wantBody: `reading req: bad enum value: "invalid_theme", ` +
+			`supported: ["auto" "light" "dark"]` + "\n",
+		wantCode: http.StatusBadRequest,
+	}, {
+		req:      newProfileUpdateRequest(http.MethodPut, dataEmptyTheme, true),
+		name:     "empty_theme",
+		wantBody: `reading req: bad enum value: "", supported: ["auto" "light" "dark"]` + "\n",
+		wantCode: http.StatusBadRequest,
+	}, {
+		req:      newProfileUpdateRequest(http.MethodPut, dataNullTheme, true),
+		name:     "null_theme",
+		wantBody: `bad enum value: "", supported: ["auto" "light" "dark"]` + "\n",
 		wantCode: http.StatusBadRequest,
 	}}
 

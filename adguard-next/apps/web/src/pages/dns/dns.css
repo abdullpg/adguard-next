@@ -52,10 +52,6 @@
   font-size: 14px;
 }
 
-/* Formulir tidak perlu selebar layar. */
-.dns {
-  max-width: 880px;
-}
 
 .dns__grid {
   display: grid;

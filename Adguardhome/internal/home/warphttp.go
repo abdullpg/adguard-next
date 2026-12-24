@@ -402,13 +402,21 @@ type warpTunnel struct {
 	Masque   string `json:"masque"`
 }
 
+// warpMasqueModes maps the HTTP version which "warp-cli settings" prints to the
+// value which "warp-cli tunnel masque-options set" takes.
+var warpMasqueModes = map[string]string{
+	"HTTP/3 with HTTP/2 fallback": "h3-with-h2-fallback",
+	"HTTP/3":                      "h3-only",
+	"HTTP/2":                      "h2-only",
+}
+
 // parseWarpTunnel extracts the transport settings from "warp-cli settings".
 func parseWarpTunnel(out string) (t warpTunnel) {
 	for _, line := range strings.Split(out, "\n") {
 		if _, v, ok := strings.Cut(line, "WARP tunnel protocol:"); ok {
 			t.Protocol = strings.TrimSpace(v)
-		} else if _, v, ok = strings.Cut(line, "MASQUE Protocol Settings:"); ok {
-			t.Masque = strings.TrimSpace(v)
+		} else if _, v, ok = strings.Cut(line, "HTTP Version: MASQUE ("); ok {
+			t.Masque = warpMasqueModes[strings.TrimSuffix(strings.TrimSpace(v), ")")]
 		}
 	}
 

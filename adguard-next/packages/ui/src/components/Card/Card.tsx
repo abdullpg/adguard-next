@@ -7,18 +7,21 @@ type Props = {
   /** Aksi di sisi kanan header, misalnya tombol teks. */
   action?: JSX.Element;
   class?: string;
-  /** Penjelasan singkat sebagai tooltip (hover dan fokus keyboard). */
+  /** Penjelasan singkat, tampil di bawah judul. */
   hint?: string;
   children: JSX.Element;
 };
 
 export const Card = (props: Props) => (
-  <section class={cls('card', props.class)} data-tooltip={props.hint} tabindex={props.hint ? 0 : undefined}>
+  <section class={cls('card', props.class)}>
     <Show when={props.title || props.action}>
       <header class="card__header">
         <h2 class="card__title">{props.title}</h2>
         {props.action}
       </header>
+    </Show>
+    <Show when={props.hint}>
+      <p class="card__sub">{props.hint}</p>
     </Show>
     {props.children}
   </section>

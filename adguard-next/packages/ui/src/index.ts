@@ -34,5 +34,5 @@ export type { OriginPoint } from './motion/originFromTrigger';
 // Layout
 export { AppShell } from './components/layout/AppShell/AppShell';
 export { TopAppBar } from './components/layout/TopAppBar/TopAppBar';
-export { DESTINATIONS, GROUPS, breadcrumb, findDestination } from './components/layout/nav/destinations';
+export { DESTINATIONS, GROUPS, breadcrumb, findDestination, menuOf, tabsOf } from './components/layout/nav/destinations';
 export type { Destination, GroupId } from './components/layout/nav/destinations';

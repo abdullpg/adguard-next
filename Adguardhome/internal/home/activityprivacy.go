@@ -3,6 +3,7 @@ package home
 import (
 	"encoding/binary"
 	"encoding/json"
+	"github.com/AdguardTeam/AdGuardHome/internal/configmgr"
 	"net"
 	"net/http"
 	"os"
@@ -31,10 +32,11 @@ var retentionLimit = func() time.Duration {
 		return 0
 	}
 
-	var c querylog.Config
-	globalContext.queryLog.WriteDiskConfig(&c)
+	var c configmgr.QueryLogConfig
+	var d configmgr.DNSConfig
+	globalContext.queryLog.WriteDiskConfig(&c, &d)
 
-	return c.RotationIvl
+	return time.Duration(c.Interval)
 }
 
 // retention is how long raw activity entries are kept: never longer than

@@ -89,7 +89,7 @@ export const QueriesChart = (props: Props) => {
         </span>
       }
     >
-      <Show when={n() > 1} fallback={<p class="chart__empty">No queries recorded yet.</p>}>
+      <Show when={n() > 1 && totalAll() > 0} fallback={<p class="chart__empty">Nothing recorded in this period yet.</p>}>
         <div class="chart__legend">
           <span class="chart__key is-total" /> {props.single ?? 'All queries'} ({totalAll().toLocaleString()})
           <Show when={!props.single}>

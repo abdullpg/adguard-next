@@ -23,20 +23,13 @@
 }
 
 .perf__signal {
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--warning-container);
-  color: var(--on-warning-container);
+  padding: 4px 0 4px 16px;
+  border-left: 4px solid var(--warning);
   font-size: 14px;
 }
 
 .perf__signal p {
   margin: 4px 0 0;
-}
-
-.perf__signal .perf__muted {
-  color: inherit;
-  opacity: 0.85;
 }
 
 .perf__signal ul {
@@ -52,6 +45,11 @@
 .perf-plot:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.perf-grid {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
 }
 
 .perf-plot svg {
@@ -99,3 +97,23 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.perf__total { margin: 0 0 16px; color: var(--on-surface-variant); }
+.perf__total strong { color: var(--on-surface); font-family: var(--font-display); font-size: 40px; font-weight: 600; margin-right: 4px; }
+.perf__split { display: flex; gap: 2px; height: 24px; overflow: hidden; border-radius: 4px; background: var(--outline-variant); }
+.perf__path--cache { background: var(--primary); }
+.perf__path--upstream { background: var(--tertiary, var(--secondary)); }
+.perf__path--local { background: var(--on-surface-variant); }
+.perf__legend { display: grid; gap: 8px; margin: 16px 0 24px; padding: 0; list-style: none; }
+.perf__legend li { display: grid; grid-template-columns: 12px 1fr 48px 72px; gap: 8px; align-items: center; text-align: right; font-variant-numeric: tabular-nums; }
+.perf__legend li { grid-auto-flow: column; }
+.perf__legend i { width: 12px; height: 12px; border-radius: 2px; }
+.perf__legend li { text-align: left; }
+.perf__figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 16px; margin: 0; font-variant-numeric: tabular-nums; }
+.perf__figures dt { color: var(--on-surface-variant); font-size: 12px; }
+.perf__figures dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 24px; }
+.perf__bad { color: var(--error); }
+.perf__axis { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--on-surface-variant); }
+.perf__key { display: inline-block; width: 12px; margin: 0 4px 0 12px; }
+.perf__key--bar { height: 8px; background: var(--primary); opacity: .35; }
+.perf__key--line { height: 2px; vertical-align: middle; background: var(--tertiary, var(--secondary)); }

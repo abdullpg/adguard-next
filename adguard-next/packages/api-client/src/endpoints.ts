@@ -31,6 +31,7 @@ import type {
   WarpSplitHosts,
   WarpTunnel,
   PrivacySystem,
+  SluiceResources,
   SnowflakeStatus,
   IblockClient,
   IblockEvent,
@@ -151,9 +152,13 @@ export const api = {
 
   // Layanan yang diblokir
   blockedServicesAll: () => request<BlockedServicesAll>('/blocked_services/all'),
-  blockedServicesList: () => request<string[]>('/blocked_services/list'),
+  blockedServicesList: async () => (await request<{ ids: string[] | null }>('/blocked_services/get')).ids ?? [],
   /** Mengganti seluruh daftar layanan yang diblokir dengan ids. */
-  blockedServicesSet: (ids: string[]) => post<void>('/blocked_services/set', ids),
+  blockedServicesSet: async (ids: string[]) => {
+    // Jadwal tersimpan bersama daftarnya, jadi harus dikirim kembali.
+    const { schedule } = await request<{ schedule?: unknown }>('/blocked_services/get');
+    await put<void>('/blocked_services/update', { ids, schedule });
+  },
 
   // Perlindungan tambahan
   safeSearchStatus: () => request<SafeSearchConfig>('/safesearch/status'),
@@ -184,6 +189,7 @@ export const api = {
   warpSplitIPAdd: (host: string) => post<WarpSplitHosts>('/warp/split/ips/add', { host }),
   warpSplitIPRemove: (host: string) => post<WarpSplitHosts>('/warp/split/ips/remove', { host }),
   privacySystem: () => request<PrivacySystem>('/privacy/system'),
+  sluiceResources: () => request<SluiceResources>('/sluice/resources'),
   snowflakeStatus: () => request<SnowflakeStatus>('/snowflake/status'),
   snowflakeSet: (c: { enabled: boolean; capacity: number }) => put<SnowflakeStatus>('/snowflake/config', c),
   iblockStats: () => request<IblockClient[]>('/iblock/stats'),

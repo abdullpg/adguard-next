@@ -80,7 +80,8 @@ func collectDNSAddresses(extTLSConf *aghtls.ExtendedTLSConfig) (addrs []string, 
 		}
 	}
 
-	de := getDNSEncryption(extTLSConf)
+	hasDoHRoutes := len(config.HTTPConfig.DoH.Routes) > 0
+	de := getDNSEncryption(extTLSConf, hasDoHRoutes)
 	if de.https != "" {
 		addrs = append(addrs, de.https)
 	}
@@ -199,16 +200,6 @@ func (web *webAPI) registerControlHandlers() {
 	if config.Features.mode().Enabled(featuremode.PolicyProfiles) {
 		web.registerProfileHandlers()
 	}
-	web.httpReg.Register(
-		http.MethodPost,
-		"/control/i18n/change_language",
-		web.handleI18nChangeLanguage,
-	)
-	web.httpReg.Register(
-		http.MethodGet,
-		"/control/i18n/current_language",
-		web.handleI18nCurrentLanguage,
-	)
 	web.httpReg.Register(http.MethodGet, "/control/profile", web.handleGetProfile)
 	web.httpReg.Register(http.MethodPut, "/control/profile/update", web.handlePutProfile)
 
@@ -227,6 +218,7 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodPost, "/control/warp/split/ips/remove", web.handleWarpSplitIPChange("remove"))
 	web.httpReg.Register(http.MethodGet, "/control/warp/tunnel", web.handleWarpTunnel)
 	web.httpReg.Register(http.MethodPut, "/control/warp/tunnel/set", web.handleWarpTunnelSet)
+	web.httpReg.Register(http.MethodGet, "/control/sluice/resources", web.handleSluiceResources)
 	web.httpReg.Register(http.MethodGet, "/control/snowflake/status", web.handleSnowflakeStatus)
 	web.httpReg.Register(http.MethodPut, "/control/snowflake/config", web.handleSnowflakeSet)
 	web.httpReg.Register(http.MethodGet, "/control/privacy/system", web.handlePrivacySystem)

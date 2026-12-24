@@ -205,7 +205,7 @@ func (iface *dhcpInterfaceV6) handleRequest(
 	}
 
 	reqIP, hasReqIP := iana.requestedAddr()
-	if hasReqIP && !iface.subnetPrefix.Contains(reqIP) {
+	if hasReqIP && !iface.common.subnet.Contains(reqIP) {
 		respIANA := newIANAWithStatus(iana.ID, layers.DHCPv6StatusCodeNotOnLink)
 		resp.Options = iface.newRequestRespOpts(fd, req, cliID, respIANA)
 
@@ -499,7 +499,7 @@ func (iface *dhcpInterfaceV6) handleDecline(
 
 	l.WarnContext(ctx, "lease is unavailable", "ip", lease.IP)
 
-	err = iface.common.blockLease(ctx, lease, iface.clock.Now())
+	err = iface.common.blockLease(ctx, lease, iface.common.clock.Now())
 	if err != nil {
 		l.ErrorContext(ctx, "blocking lease", slogutil.KeyError, err)
 

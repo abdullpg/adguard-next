@@ -32,14 +32,14 @@ Pasang paket berikut dengan sudo (kamu yang menjalankan):
 sudo apt install -y dnsutils libnss3-tools wireguard-tools openssl python3 python3-cryptography
 ```
 
-Untuk membangun binary dibutuhkan Go `1.27.2` dan Node.js dengan pnpm:
+Untuk membangun binary dibutuhkan Go `1.27.5` dan Node.js dengan pnpm:
 
 ```bash
 go version
 pnpm --version
 ```
 
-Jika `go` belum ada, Go yang dipakai proyek ini adalah `go1.27.2` (lihat `go.mod`).
+Jika `go` belum ada, Go yang dipakai proyek ini adalah `go1.27.5` (lihat `go.mod`).
 
 ---
 
@@ -54,7 +54,7 @@ pnpm -r build
 
 cd /mnt/second-brain-projects/sluice/Adguardhome
 make embed-ui UI_DIST=/mnt/second-brain-projects/sluice/adguard-next/apps/web/dist
-GOTOOLCHAIN=go1.27.2 go build -o ~/.local/share/sluice/bin/AdGuardHome .
+GOTOOLCHAIN=go1.27.5 go build -o ~/.local/share/sluice/bin/AdGuardHome .
 ```
 
 Untuk menjaga versi lama, selalu backup dulu sebelum menimpa binary:

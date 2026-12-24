@@ -1,6 +1,6 @@
 # Sluice
 
-A private DNS platform built on [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) (GPL-3.0), with a new web console.
+A private DNS platform built on [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) (GPL-3.0), with a new web console. Server code is merged up to AdGuard Home v1.0.3; iBlock is based on uBlock Origin 1.78.2.
 
 | Directory | What it is |
 |---|---|

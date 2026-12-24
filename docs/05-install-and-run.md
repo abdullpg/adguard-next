@@ -21,11 +21,11 @@ Jika kamu menguji di platform yang belum diuji, catat hasilnya di `docs/02-progr
 | Kebutuhan | Versi | Untuk apa | Cara cek |
 |---|---|---|---|
 | Git | apa saja | mengambil dan memperbarui repo | `git --version` |
-| Go | **1.27.2** (sesuai `go.mod`) | membangun binary | `go version` |
+| Go | **1.27.5** (sesuai `go.mod`) | membangun binary | `go version` |
 | Node.js | **20 atau lebih baru** | membangun UI (opsional) | `node --version` |
 | pnpm | 9 atau lebih baru | membangun UI (opsional) | `pnpm --version` |
 
-Catatan Go: `go.mod` meminta Go 1.27.2. Jika kamu punya toolchain lebih lama, Go akan mengunduh toolchain yang diminta secara otomatis (`GOTOOLCHAIN=auto`, default). Kamu juga bisa memaksanya: `GOTOOLCHAIN=go1.27.2 go build ...`.
+Catatan Go: `go.mod` meminta Go 1.27.5. Jika kamu punya toolchain lebih lama, Go akan mengunduh toolchain yang diminta secara otomatis (`GOTOOLCHAIN=auto`, default). Kamu juga bisa memaksanya: `GOTOOLCHAIN=go1.27.5 go build ...`.
 
 Struktur folder yang dipakai di panduan ini:
 

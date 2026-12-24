@@ -78,3 +78,10 @@
   height: 100%;
   box-sizing: border-box;
 }
+
+.system { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 0; }
+.system div { display: flex; flex-direction: column; gap: 4px; }
+.system dt, .system small { color: var(--on-surface-variant); font-size: 12px; }
+.system dd { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+.system__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.system__link:hover { text-decoration: underline; }

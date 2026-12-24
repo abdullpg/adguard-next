@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/AdguardTeam/AdGuardHome/internal/configmgr"
 	"net/http"
 	"os"
 	"reflect"
@@ -209,7 +210,7 @@ func analyzeConfigImpact(cur, next *configuration) (impact configImpact) {
 
 // persistentClients returns the persistent clients of c.  A configuration
 // without a clients section has none, and the section is a pointer.
-func persistentClients(c *configuration) (clients []*clientObject) {
+func persistentClients(c *configuration) (clients []*configmgr.Client) {
 	if c.Clients == nil {
 		return nil
 	}
@@ -229,17 +230,17 @@ func modeName(m string) (name string) {
 }
 
 // diffClients compares the persistent clients by name.
-func diffClients(cur, next []*clientObject) (d clientsImpact) {
+func diffClients(cur, next []*configmgr.Client) (d clientsImpact) {
 	d.Added = []string{}
 	d.Removed = []string{}
 	d.Changed = []clientChange{}
 
-	curByName := map[string]*clientObject{}
+	curByName := map[string]*configmgr.Client{}
 	for _, c := range cur {
 		curByName[c.Name] = c
 	}
 
-	nextByName := map[string]*clientObject{}
+	nextByName := map[string]*configmgr.Client{}
 	for _, c := range next {
 		nextByName[c.Name] = c
 	}

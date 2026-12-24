@@ -4,6 +4,24 @@ Aturan: **setiap pertemuan, temuan, keputusan, dan perubahan dicatat di sini**, 
 
 ---
 
+## 2026-12-24 — Upstream v1.0.3, uBlock 1.78.2, cek kebocoran, pasang di Windows
+
+- **temuan**: titik cabang fork adalah commit upstream `fc30c3dd` (15 Oktober 2026, sebelum v1.0.0), dicari dengan mencocokkan blob.
+- **perubahan**: merge tiga arah `internal/`, `openapi/`, `go.mod`, `go.sum` ke v1.0.3. Tambahan Sluice dipertahankan (jadwal filter per client, mode fitur, endpoint WARP/iBlock). `internal/arpdb` upstream diganti `default.go`; saringan alamat broadcast/multicast dipindah ke sana.
+- **perubahan**: `privacy_browser.go` (secure DNS browser), `PrivacyPage.tsx`, `ublock-theme/build.sh` (uBlock 1.78.2, iBlock 1.4.0).
+- **verifikasi**: `go test ./...`, typecheck, 113 tes UI, dan build lolos. Config asli (salinan) termigrasi 34 ke 35, hanya nomor skema yang berubah. `build.sh` versi lama menghasilkan zip identik dengan yang tertanam sebelumnya.
+- **masalah (diperbaiki)**: merge menghapus `/blocked_services/list|set` yang dipakai UI; test Go tidak menangkapnya. Ditambah `adguard-next/test/routes.test.ts`.
+- **masalah (diperbaiki)**: `parseWarpTunnel` membaca baris judul, bukan baris `HTTP Version`.
+- **masalah (diperbaiki)**: uBlock 1.78 tidak lagi mengekspor default mesin filter, sehingga `sluice-report.js` gagal dimuat.
+- **verifikasi**: audit ubah-simpan-refresh di instance uji untuk iBlock, Filters, Blocked services, Privacy, DNS, WARP (protokol dan auto connect). Belum diuji: isian teks (rules, rewrites, clients, DHCP, encryption).
+- **belum terverifikasi**: iBlock 1.4.0 di browser sungguhan. Otomasi Brave tidak bisa menjalankan versi lama maupun baru, jadi hanya pemeriksaan statis impor yang lolos.
+- **catatan uji**: instance uji di Windows tetap bisa menjalankan `warp-cli` asli (tidak bergantung PATH). Audit sempat mengubah protokol dan menyambungkan WARP; sudah dikembalikan. Uji berikutnya jangan sentuh halaman WARP.
+- **catatan**: penghitung adapter ikut menghitung trafik lokal (contoh: AudioRelay lewat tethering USB), jadi angka Traffic bisa lebih besar dari pemakaian kuota.
+- **ide (belum dibuat)**: pendeteksi pemakaian per aplikasi (`GetAttributedNetworkUsageAsync`) dan batas unggah lewat QoS Windows.
+- **cadangan**: sumber sebelum merge di `D:\Projects\sluice-backup-20261224`.
+
+---
+
 ## 2026-10-23
 
 ### Daftar filter siap pakai dikelompokkan per sumber

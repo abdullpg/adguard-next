@@ -1,4 +1,4 @@
-import { Show, createSignal } from 'solid-js';
+import { For, Show, createSignal } from 'solid-js';
 import { Button, Card, ListItem, Select, Skeleton, Snackbar, StatusPill, Switch } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
@@ -7,6 +7,14 @@ import { SiteCheck } from './SiteCheck';
 import './privacy.css';
 
 const CAPACITY = [2, 5, 10, 20, 50].map((n) => ({ value: String(n), label: `${n} clients` }));
+
+const IBLOCK_FRESH_MS = 15 * 60_000;
+
+const ago = (ms: number) => {
+  const min = Math.floor((Date.now() - ms) / 60_000);
+
+  return min < 1 ? 'less than a minute ago' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`;
+};
 
 const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`);
 
@@ -50,14 +58,14 @@ export const PrivacyPage = () => {
   const state = () => {
     const f = flake();
     if (!f?.enabled) return { tone: 'off' as const, label: 'Off' };
-    if (!f.ready) return { tone: 'warning' as const, label: 'Starting' };
+    if (!f.ready) return { tone: 'warning' as const, label: 'Starting, about 1 minute' };
 
     return { tone: 'on' as const, label: 'Running' };
   };
 
   return (
     <div class="privacy">
-      <Card title="Leak check">
+      <Card title="Is everything going through Sluice?">
         <Show when={warp()}>
           <Check
             headline="WARP tunnel"
@@ -69,7 +77,7 @@ export const PrivacyPage = () => {
         <Show when={system()}>
           <Check
             headline="System DNS"
-            detail={system()!.local ? 'Every system resolver is this machine.' : `Queries leave through ${system()!.resolvers.join(', ') || 'an unknown resolver'}.`}
+            detail={system()!.local ? `Lookups go to Sluice${system()!.adapter ? ` (internet on ${system()!.adapter})` : ''}.` : `Queries leave through ${system()!.resolvers.join(', ') || 'an unknown resolver'}.`}
             ok={system()!.local}
           />
         </Show>
@@ -78,6 +86,23 @@ export const PrivacyPage = () => {
             headline="DNS lock for new adapters"
             detail={system()!.locked ? 'New network connections also use Sluice.' : 'A new network connection can bypass Sluice.'}
             ok={system()!.locked}
+          />
+        </Show>
+        <For each={system()?.browsers}>
+          {(b) => (
+            <Check
+              headline={`${b.name} secure DNS`}
+              detail={b.ok ? 'Lookups from this browser reach Sluice.' : 'This browser uses its own DNS server, so Sluice cannot see or filter its lookups. Turn off secure DNS in its privacy settings.'}
+              ok={b.ok}
+            />
+          )}
+        </For>
+        <Show when={system()}>
+          <Check
+            headline="iBlock reports"
+            detail={system()!.iblock_seen ? `Last report ${ago(system()!.iblock_seen)}.` : 'No report since Sluice started. Open a page in a browser with iBlock, or ignore this if you do not use it.'}
+            ok={Date.now() - system()!.iblock_seen < IBLOCK_FRESH_MS}
+            fix={() => navigate('statistics')}
           />
         </Show>
         <Show when={excluded()}>
@@ -116,7 +141,7 @@ export const PrivacyPage = () => {
               </div>
               <p class="privacy__hint">
                 Counted since Sluice started; traffic totals update every minute.
-                <Show when={f().nat_type}> NAT type: {f().nat_type}. A restricted NAT, common behind WARP, means fewer clients can connect.</Show>
+                <Show when={f().nat_type}> NAT type: {f().nat_type}. A strict or restricted NAT, common behind WARP, means many connections fail. That is expected and does not affect your browsing.</Show>
               </p>
             </>
           )}

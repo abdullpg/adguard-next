@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -63,11 +64,13 @@ type iblockEvent struct {
 type iblockClient struct {
 	LastSeen time.Time `json:"last_seen"`
 	// Hours counts blocks per Unix hour for the retention period.
-	Hours   map[int64]int `json:"hours"`
-	Name    string        `json:"name"`
-	User    string        `json:"user"`
-	Events  []iblockEvent `json:"events"`
-	Blocked int           `json:"blocked"`
+	Hours map[int64]int `json:"hours"`
+	// Traffic is the downloads per local day and domain.
+	Traffic map[int64]map[string]iblockFlow `json:"traffic,omitempty"`
+	Name    string                          `json:"name"`
+	User    string                          `json:"user"`
+	Events  []iblockEvent                   `json:"events"`
+	Blocked int                             `json:"blocked"`
 }
 
 // iblockStore keeps the clients, keyed by their secret token.
@@ -159,6 +162,13 @@ func (s *iblockStore) pruneLocked(c *iblockClient, now time.Time) {
 		}
 	}
 
+	oldest := localDay(now) - int64(s.retentionLocked())
+	for day := range c.Traffic {
+		if day <= oldest {
+			delete(c.Traffic, day)
+		}
+	}
+
 	c.Events = slices.DeleteFunc(c.Events, func(e iblockEvent) bool { return e.Time < since.UnixMilli() })
 	if extra := len(c.Events) - iblockMaxEvents; extra > 0 {
 		c.Events = c.Events[extra:]
@@ -203,6 +213,16 @@ func (s *iblockStore) add(name, user string) (token string, err error) {
 // errIblockToken is returned for a report with an unknown token.
 const errIblockToken errors.Error = "unknown token"
 
+// isReportedHost reports whether h can be the host of a browser request.
+// Unlike DNS host names, these may be IP addresses or hold underscores.
+func isReportedHost(h string) (ok bool) {
+	if _, err := netip.ParseAddr(strings.Trim(h, "[]")); err == nil {
+		return true
+	}
+
+	return netutil.ValidateHostname(strings.ReplaceAll(h, "_", "a")) == nil
+}
+
 // report adds the blocked domains of one client.
 func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) (err error) {
 	s.mu.Lock()
@@ -214,14 +234,13 @@ func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) 
 	}
 
 	c.LastSeen = now
-	hour := now.Unix() / 3600
 	if c.Hours == nil {
 		c.Hours = map[int64]int{}
 	}
 
 	since := now.Add(-iblockDayHours * time.Hour).UnixMilli()
 	for _, e := range events {
-		if netutil.ValidateHostname(e.Host) != nil || len(e.Rule)+len(e.List)+len(e.Site)+len(e.Type) > 1024 {
+		if !isReportedHost(e.Host) || len(e.Rule)+len(e.List)+len(e.Site)+len(e.Type) > 1024 {
 			continue
 		}
 
@@ -233,7 +252,7 @@ func (s *iblockStore) report(token string, events []iblockEvent, now time.Time) 
 		e.Client = ""
 		c.Events = append(c.Events, e)
 		c.Blocked++
-		c.Hours[hour]++
+		c.Hours[e.Time/1000/3600]++
 	}
 
 	s.pruneLocked(c, now)
@@ -254,7 +273,7 @@ func (s *iblockStore) clear() (err error) {
 	defer s.mu.Unlock()
 
 	for _, c := range s.clients {
-		c.Blocked, c.Hours, c.Events = 0, map[int64]int{}, nil
+		c.Blocked, c.Hours, c.Events, c.Traffic = 0, map[int64]int{}, nil, nil
 	}
 
 	return s.saveLocked()
@@ -277,6 +296,21 @@ type iblockClientResp struct {
 	// Daily is the blocks of the last 30 days, oldest first.
 	Daily   []int `json:"daily"`
 	Blocked int   `json:"blocked"`
+	// Recent is the number of blocks still in the kept history, which is what
+	// Top is counted from.
+	Recent int `json:"recent"`
+	// DailyBytes and DailyRequests cover the last 30 days, oldest first.
+	DailyBytes    []int64          `json:"daily_bytes"`
+	DailyRequests []int64          `json:"daily_requests"`
+	TopBytes      []iblockHostFlow `json:"top_bytes"`
+}
+
+// localDay numbers the calendar days of the local time zone, so that the daily
+// history changes at midnight and not 24 hours before the current time.
+func localDay(t time.Time) (day int64) {
+	y, m, d := t.Local().Date()
+
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400
 }
 
 // snapshot returns the clients which have reported at least once.
@@ -304,26 +338,31 @@ func (s *iblockStore) snapshot() (resp []iblockClientResp) {
 			return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Domain, b.Domain))
 		})
 
-		now := time.Now().Unix() / 3600
+		now, today := time.Now().Unix()/3600, localDay(time.Now())
 		hourly, daily := make([]int, iblockDayHours), make([]int, iblockMaxDays)
 		for h, n := range c.Hours {
 			if age := now - h; age >= 0 && age < iblockDayHours {
 				hourly[iblockDayHours-1-age] += n
 			}
 
-			if age := (now - h) / iblockDayHours; age >= 0 && age < iblockMaxDays {
+			if age := today - localDay(time.Unix(h*3600, 0)); age >= 0 && age < iblockMaxDays {
 				daily[iblockMaxDays-1-age] += n
 			}
 		}
 
+		dailyBytes, dailyRequests, topBytes := trafficOf(c, time.Now())
 		resp = append(resp, iblockClientResp{
-			Hourly:   hourly,
-			Daily:    daily,
-			LastSeen: c.LastSeen,
-			Name:     c.Name,
-			User:     c.User,
-			Blocked:  c.Blocked,
-			Top:      top[:min(len(top), iblockTopDomains)],
+			DailyBytes:    dailyBytes,
+			DailyRequests: dailyRequests,
+			TopBytes:      topBytes,
+			Hourly:        hourly,
+			Daily:         daily,
+			LastSeen:      c.LastSeen,
+			Name:          c.Name,
+			User:          c.User,
+			Blocked:       c.Blocked,
+			Recent:        len(c.Events),
+			Top:           top[:min(len(top), iblockTopDomains)],
 		})
 	}
 
@@ -465,6 +504,8 @@ func (web *webAPI) handleIblockReport(w http.ResponseWriter, r *http.Request) {
 	req := struct {
 		Token  string        `json:"token"`
 		Events []iblockEvent `json:"events"`
+		// Traffic maps a domain to its requests and bytes.
+		Traffic map[string]iblockFlow `json:"traffic"`
 	}{}
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, iblockMaxReport)).Decode(&req)
 	if err != nil {
@@ -474,6 +515,9 @@ func (web *webAPI) handleIblockReport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = iblock.report(req.Token, req.Events, time.Now())
+	if err == nil && len(req.Traffic) > 0 {
+		err = iblock.addTraffic(req.Token, req.Traffic, time.Now())
+	}
 	if errors.Is(err, errIblockToken) {
 		aghhttp.ErrorAndLog(ctx, web.logger, r, w, http.StatusForbidden, "iblock: %s", err)
 	} else if err != nil {

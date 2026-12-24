@@ -65,7 +65,10 @@ export const ProfilesPage = () => {
         </Show>
         <div class="profiles__form">
           <TextField id="profile-name" name="name" label="New profile name" value={name()} onInput={(e) => setName(e.currentTarget.value)} />
-          <Switch label="Filtering on" checked={filtering()} onChange={setFiltering} />
+          <div class="profiles__toggle">
+            <span>Filtering on</span>
+            <Switch label="Filtering on" checked={filtering()} onChange={setFiltering} />
+          </div>
           <Button variant="filled" disabled={name().trim() === ''} onClick={save}>Save profile</Button>
         </div>
       </Card>

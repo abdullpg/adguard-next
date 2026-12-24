@@ -529,9 +529,23 @@ export interface ActivityEntry {
 /** Transport tunnel WARP. String kosong berarti bawaan klien. */
 export type WarpTunnel = { protocol: string; masque: string };
 
-export type PrivacySystem = { resolvers: string[]; local: boolean; locked: boolean };
+export type PrivacySystem = {
+  resolvers: string[];
+  local: boolean;
+  locked: boolean;
+  adapter: string;
+  browsers: { name: string; mode: string; ok: boolean }[];
+  iblock_seen: number;
+};
 
 /** Proxy Snowflake di dalam Sluice. Hitungan sejak Sluice menyala. */
+export type SluiceResources = {
+  rss_bytes: number;
+  peak_bytes: number;
+  cpu_percent: number;
+  skipped_rules: number;
+};
+
 export type SnowflakeStatus = {
   enabled: boolean;
   capacity: number;
@@ -551,11 +565,18 @@ export type IblockClient = {
   user: string;
   last_seen: string;
   blocked: number;
+  /** Blokir yang masih ada di riwayat; `top` dihitung dari sini. */
+  recent: number;
   top: { domain: string; count: number }[];
   /** 24 jam terakhir, terlama dulu. */
   hourly: number[];
   /** 30 hari terakhir, terlama dulu. */
   daily: number[];
+  /** Byte dan jumlah permintaan per hari, 30 hari, terlama dulu. */
+  daily_bytes: number[];
+  daily_requests: number[];
+  /** Domain dengan unduhan terbesar. */
+  top_bytes: { domain: string; requests: number; bytes: number }[];
 };
 
 /** Satu permintaan yang diblokir iBlock. `time` dalam milidetik Unix. */

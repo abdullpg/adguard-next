@@ -19,6 +19,7 @@ import (
 	"github.com/AdguardTeam/AdGuardHome/internal/aghhttp"
 	"github.com/AdguardTeam/AdGuardHome/internal/aghnet"
 	"github.com/AdguardTeam/AdGuardHome/internal/aghtls"
+	"github.com/AdguardTeam/AdGuardHome/internal/configmgr"
 	"github.com/AdguardTeam/AdGuardHome/internal/updater"
 	"github.com/AdguardTeam/golibs/errors"
 	"github.com/AdguardTeam/golibs/logutil/slogutil"
@@ -406,7 +407,11 @@ func (web *webAPI) setDoHServer(srv *doHServer) {
 
 // wrapMux wraps mux with common middlewares.  l must not be nil.
 func (web *webAPI) wrapMux(l *slog.Logger) (h http.Handler) {
-	h = httputil.Wrap(web.conf.mux, httputil.MiddlewareFunc(limitRequestBody))
+	h = httputil.Wrap(
+		web.conf.mux,
+		httputil.MiddlewareFunc(limitRequestBody),
+		httputil.MiddlewareFunc(noCacheHeaders),
+	)
 
 	// TODO(a.garipov):  Remove other logs like this in other code.
 	logMw := httputil.NewLogMiddleware(l, slog.LevelDebug)
@@ -578,7 +583,7 @@ func (web *webAPI) handleTLSStatus(w http.ResponseWriter, r *http.Request) {
 	tlsConf := web.tlsManager.ExtendedTLSConfig()
 
 	data := &tlsConfig{
-		tlsConfigSettings: confToTLSSettings(tlsConf),
+		tlsConfigSettings: *confToTLSSettings(tlsConf),
 		ServePlainDNS:     aghalg.BoolToNullBool(tlsConf.ServePlainDNS),
 		tlsConfigStatus:   tlsConfigStatusFromConf(&tlsConf.Status),
 	}
@@ -602,10 +607,7 @@ func (web *webAPI) handleTLSValidate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	extTLSConf := web.tlsManager.ExtendedTLSConfig()
-
-	if setts.PrivateKeySaved {
-		setts.PrivateKey = extTLSConf.PrivateKey
-	}
+	setPrivateFields(setts, extTLSConf)
 
 	if err = web.validateTLSSettings(setts); err != nil {
 		web.logger.InfoContext(ctx, "validating tls settings", slogutil.KeyError, err)
@@ -622,7 +624,7 @@ func (web *webAPI) handleTLSValidate(w http.ResponseWriter, r *http.Request) {
 		ctx,
 		web.logger,
 		web.tlsManager,
-		confFromTLSSettings(&setts.tlsConfigSettings),
+		confFromTLSSettings(&setts.tlsConfigSettings, extTLSConf),
 		status,
 	)
 	resp := &tlsConfig{
@@ -646,7 +648,7 @@ func (web *webAPI) validateTLSSettings(setts *tlsConfigSettingsExt) (err error) 
 	}
 
 	var (
-		tlsConf      tlsConfigSettings
+		tlsConf      *configmgr.TLSConfig
 		webAPIAddr   netip.Addr
 		webAPIPort   uint16
 		plainDNSPort uint16
@@ -656,7 +658,7 @@ func (web *webAPI) validateTLSSettings(setts *tlsConfigSettingsExt) (err error) 
 		config.Lock()
 		defer config.Unlock()
 
-		tlsConf = config.TLS
+		tlsConf = configmgr.NewTLSConfig(web.tlsManager.ExtendedTLSConfig())
 		webAPIAddr = config.HTTPConfig.Address.Addr()
 		webAPIPort = config.HTTPConfig.Address.Port()
 		plainDNSPort = config.DNS.Port
@@ -669,6 +671,7 @@ func (web *webAPI) validateTLSSettings(setts *tlsConfigSettingsExt) (err error) 
 		tcpPort(setts.PortDNSCrypt),
 		udpPort(plainDNSPort),
 		udpPort(setts.PortDNSOverQUIC),
+		web.conf.serveHTTP3,
 	)
 	if err != nil {
 		// Don't wrap the error because it's informative enough as is.
@@ -676,22 +679,46 @@ func (web *webAPI) validateTLSSettings(setts *tlsConfigSettingsExt) (err error) 
 	}
 
 	// Don't wrap the error because it's informative enough as is.
-	return checkPortAvailability(tlsConf, setts.tlsConfigSettings, webAPIAddr)
+	return checkPortAvailability(tlsConf, setts.tlsConfigSettings, webAPIAddr, web.conf.serveHTTP3)
 }
 
-// checkPortAvailability checks [tlsConfigSettings.PortHTTPS],
-// [tlsConfigSettings.PortDNSOverTLS], and
-// [tlsConfigSettings.PortDNSOverQUIC] are available for use.  It checks
+// bindingCheck represents a single network protocol binding check.
+type bindingCheck struct {
+	network  string
+	proto    string
+	currPort uint16
+	newPort  uint16
+}
+
+// checkPortAvailability checks ports, which are available for use.  It checks
 // the current configuration and, if needed, attempts to bind to the port.  The
 // function returns human-readable error messages for the frontend.  This is
-// best-effort check to prevent an "address already in use" error.
+// best-effort check to prevent an "address already in use" error.  The checked
+// ports are:
 //
-// TODO(a.garipov): Adapt for HTTP/3.
+//   - [configmgr.TLSConfig.PortHTTPS] and [tlsConfigSettings.PortHTTPS] (TCP)
+//   - [configmgr.TLSConfig.PortHTTPS] and [tlsConfigSettings.PortHTTPS] (UDP,
+//     if HTTP/3 is enabled)
+//   - [configmgr.TLSConfig.PortDNSOverTLS] and
+//     [tlsConfigSettings.PortDNSOverTLS]
+//   - [configmgr.TLSConfig.PortDNSOverQUIC] and
+//     [tlsConfigSettings.PortDNSOverQUIC]
+//
+// currConf must not be nil.
+//
+// TODO(m.kazantsev):  Base the port check on the ports actually held by the
+// DoH, DoT, and DoQ servers instead of comparing the current and the new
+// settings.
 func checkPortAvailability(
-	currConf tlsConfigSettings,
+	currConf *configmgr.TLSConfig,
 	newConf tlsConfigSettings,
 	addr netip.Addr,
+	useHTTP3 bool,
 ) (err error) {
+	if !newConf.Enabled {
+		return nil
+	}
+
 	const (
 		networkTCP = "tcp"
 		networkUDP = "udp"
@@ -701,12 +728,7 @@ func checkPortAvailability(
 		protoDoQ   = "DNS-over-QUIC"
 	)
 
-	needBindingCheck := []struct {
-		network  string
-		proto    string
-		currPort uint16
-		newPort  uint16
-	}{{
+	needBindingCheck := []bindingCheck{{
 		network:  networkTCP,
 		proto:    protoHTTPS,
 		currPort: currConf.PortHTTPS,
@@ -723,10 +745,23 @@ func checkPortAvailability(
 		newPort:  newConf.PortDNSOverQUIC,
 	}}
 
+	if useHTTP3 {
+		http3Check := bindingCheck{
+			network:  networkUDP,
+			proto:    protoHTTPS,
+			currPort: currConf.PortHTTPS,
+			newPort:  newConf.PortHTTPS,
+		}
+
+		needBindingCheck = append(needBindingCheck, http3Check)
+	}
+
 	var errs []error
+	enabledChanged := newConf.Enabled != currConf.Enabled
 	for _, v := range needBindingCheck {
 		port := v.newPort
-		if v.currPort == port {
+
+		if v.currPort == port && !enabledChanged {
 			continue
 		}
 
@@ -743,16 +778,17 @@ func checkPortAvailability(
 // validatePorts validates the uniqueness of TCP and UDP ports for AdGuard Home
 // DNS protocols.
 func validatePorts(
-	bindPort, dohPort, dotPort, dnscryptTCPPort tcpPort,
+	bindPort, dohPort, dotPort, dnscryptPort tcpPort,
 	dnsPort, doqPort udpPort,
+	serveHTTP3 bool,
 ) (err error) {
 	tcpPorts := aghalg.UniqChecker[tcpPort]{}
 	addPorts(
 		tcpPorts,
 		bindPort,
-		dohPort,
+		tcpPort(dohPort),
 		dotPort,
-		dnscryptTCPPort,
+		dnscryptPort,
 		tcpPort(dnsPort),
 	)
 
@@ -762,7 +798,11 @@ func validatePorts(
 	}
 
 	udpPorts := aghalg.UniqChecker[udpPort]{}
-	addPorts(udpPorts, dnsPort, doqPort)
+	addPorts(udpPorts, dnsPort, doqPort, udpPort(dnscryptPort))
+
+	if serveHTTP3 {
+		addPorts(udpPorts, udpPort(dohPort))
+	}
 
 	err = udpPorts.Validate()
 	if err != nil {
@@ -802,12 +842,7 @@ func (web *webAPI) handleTLSConfigure(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	extTLSConf := web.tlsManager.ExtendedTLSConfig()
-
-	if req.PrivateKeySaved {
-		req.PrivateKey = extTLSConf.PrivateKey
-	}
-
-	req.StrictSNICheck = extTLSConf.StrictSNICheck
+	setPrivateFields(req, extTLSConf)
 
 	err = web.validateTLSSettings(req)
 	if err != nil {
@@ -817,7 +852,7 @@ func (web *webAPI) handleTLSConfigure(w http.ResponseWriter, r *http.Request) {
 	}
 
 	status := &aghtls.TLSConfigStatus{}
-	conf := confFromTLSSettings(&req.tlsConfigSettings)
+	conf := confFromTLSSettings(&req.tlsConfigSettings, extTLSConf)
 	err = aghtls.LoadTLSConfig(ctx, web.logger, web.tlsManager, conf, status)
 	if err != nil {
 		resp := &tlsConfig{
@@ -867,6 +902,19 @@ func (web *webAPI) handleTLSConfigure(w http.ResponseWriter, r *http.Request) {
 			go web.tlsConfigChanged(context.Background())
 		}
 	}()
+}
+
+// setPrivateFields sets the settings that the frontend does not send directly
+// to their current values from the given curr.  This keeps the HTTP API
+// responses and the port checks consistent with the actual configuration.
+// setts and curr must not be nil.
+func setPrivateFields(setts *tlsConfigSettingsExt, curr *aghtls.ExtendedTLSConfig) {
+	if setts.PrivateKeySaved {
+		setts.PrivateKey = curr.PrivateKey
+	}
+
+	setts.PortDNSCrypt = curr.PortDNSCrypt
+	setts.DNSCryptConfigFile = curr.DNSCryptConfigFile
 }
 
 // setServePlainDNS updates the ServePlainDNS field of [config.DNS].

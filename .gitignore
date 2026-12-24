@@ -30,3 +30,4 @@ AdGuardHome.yaml*
 /docs/logs/*.log
 *.tmp
 *.mmdb
+*.apk

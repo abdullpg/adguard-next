@@ -23,6 +23,11 @@ func TestActivityStore_startFromDir(t *testing.T) {
 	dir := t.TempDir()
 
 	s := &activityStore{}
+	t.Cleanup(func() {
+		if s.db != nil {
+			assert.NoError(t, s.db.Close())
+		}
+	})
 	s.startFromDir(subOnlyLog{})
 	_, err := os.Stat(filepath.Join(dir, activityDBName))
 	assert.Error(t, err, "no directory registered: must not start")
@@ -59,6 +64,7 @@ func TestActivityStore_backfill(t *testing.T) {
 
 	s := &activityStore{}
 	require.NoError(t, s.open(t.TempDir()))
+	t.Cleanup(func() { assert.NoError(t, s.db.Close()) })
 
 	n := s.backfill(context.Background(), log, now)
 	assert.Equal(t, 2, n, "only entries inside the retention window and before the cutoff")
@@ -84,6 +90,7 @@ func TestActivityStore_start_backfillsOnlyNewDatabase(t *testing.T) {
 	second := &activityStore{}
 	second.dir.Store(dir)
 	second.startFromDir(log)
+	t.Cleanup(func() { assert.NoError(t, second.db.Close()) })
 	time.Sleep(100 * time.Millisecond)
 	assert.Equal(t, int32(1), log.calls.Load(), "an existing database is not backfilled again")
 }

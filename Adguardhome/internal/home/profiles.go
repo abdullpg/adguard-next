@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AdguardTeam/AdGuardHome/internal/configmgr"
 	"io/fs"
 	"net/http"
 	"os"
@@ -133,7 +134,7 @@ func findProfile(profiles []policyProfile, name string) (p policyProfile, ok boo
 // applyProfileToClients sets the profile's settings on the named clients of c.
 // It returns an error if a name is not a persistent client.
 func applyProfileToClients(c *configuration, p policyProfile, names []string) (err error) {
-	byName := map[string]*clientObject{}
+	byName := map[string]*configmgr.Client{}
 	for _, o := range persistentClients(c) {
 		byName[o.Name] = o
 	}

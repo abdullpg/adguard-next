@@ -5,10 +5,22 @@
   color: var(--on-surface);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   font-size: 14px;
   line-height: 20px;
+}
+
+.banner__message {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner--warning {
+  border-left: 4px solid var(--warning);
+}
+
+.banner--warning > .material-symbols-rounded {
+  color: var(--warning);
 }
 
 .banner--error {

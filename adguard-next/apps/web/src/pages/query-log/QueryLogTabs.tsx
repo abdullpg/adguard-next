@@ -14,7 +14,7 @@ export const QueryLogTabs = () => {
     <>
       <Tabs
         label="Log source"
-        class="query-source"
+        class="page__tabs"
         items={[
           { id: 'dns', label: 'Sluice DNS' },
           { id: 'iblock', label: 'iBlock' },

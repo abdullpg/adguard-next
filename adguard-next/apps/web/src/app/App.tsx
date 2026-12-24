@@ -1,7 +1,7 @@
 import { For, Match, Show, Switch, createComputed, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import type { Component } from 'solid-js';
-import { AppShell, Banner, DESTINATIONS, Dialog, Icon, IconButton, StatusPill, findDestination } from '@adguard/ui';
+import { AppShell, Banner, DESTINATIONS, Dialog, Icon, IconButton, StatusPill, Tabs, findDestination, menuOf, tabsOf } from '@adguard/ui';
 import { api, resetRequestScope, unscoped } from '@adguard/api-client';
 import { lazyPage } from './lazyPage';
 import { currentRoute, navigate, setRouteOrder } from './router';
@@ -74,7 +74,11 @@ const logout = async () => {
 
 setRouteOrder(DESTINATIONS.map((d) => d.id));
 
-const titleFor = (id: string) => findDestination(id)?.label ?? 'Sluice';
+const titleFor = (id: string) => {
+  const menu = menuOf(id);
+
+  return menu?.menu ?? menu?.label ?? 'Sluice';
+};
 
 export const App = () => {
   const [status, setStatus] = createSignal<{ enabled: boolean; duration: number } | null>(null);
@@ -207,6 +211,9 @@ export const App = () => {
           <For each={[currentRoute()]}>
             {(route) => (
               <div class="page">
+                <Show when={tabsOf(route).length > 0}>
+                  <Tabs class="page__tabs" label={`${titleFor(route)} sections`} items={tabsOf(route)} value={route} onChange={navigate} />
+                </Show>
                 <Dynamic component={PAGES[route] ?? NotFoundPage} />
               </div>
             )}
