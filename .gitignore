@@ -31,3 +31,7 @@ AdGuardHome.yaml*
 *.tmp
 *.mmdb
 *.apk
+
+# Upstream test fixtures, needed by go test
+!Adguardhome/internal/**/testdata/*.pem
+!Adguardhome/internal/**/testdata/*.zip
