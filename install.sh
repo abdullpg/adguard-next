@@ -368,7 +368,7 @@ EOF
 }
 
 wait_http() {
-  local url="$1" i
+  local url="$1"
   for _ in $(seq 1 40); do
     curl -fsS -o /dev/null --max-time 2 "$url" 2>/dev/null && return 0
     sleep 0.5
