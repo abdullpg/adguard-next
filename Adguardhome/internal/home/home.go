@@ -26,6 +26,7 @@ import (
 	"github.com/AdguardTeam/AdGuardHome/internal/aghos"
 	"github.com/AdguardTeam/AdGuardHome/internal/aghslog"
 	"github.com/AdguardTeam/AdGuardHome/internal/aghtls"
+	"github.com/AdguardTeam/AdGuardHome/internal/appnet"
 	"github.com/AdguardTeam/AdGuardHome/internal/arpdb"
 	"github.com/AdguardTeam/AdGuardHome/internal/configmgr"
 	"github.com/AdguardTeam/AdGuardHome/internal/dhcpd"
@@ -924,6 +925,10 @@ func run(
 		checkPermissions(ctx, baseLogger, workDir, confPath, dataDirPath, statsDir, querylogDir)
 	}
 
+	// Not in registerControlHandlers, which tests call: a trace session outlives
+	// the process that created it.
+	appnet.Start(workDir)
+
 	web.start(ctx)
 
 	// Wait for other goroutines to complete their job.
@@ -1277,6 +1282,8 @@ func initWorkingDir(opts options) (workDir string, err error) {
 // TODO(m.kazantsev):  Consider making it a method of [signalHandler].
 func cleanup(ctx context.Context, l *slog.Logger, hc *aghnet.HostsContainer) {
 	l.InfoContext(ctx, "stopping adguard home")
+
+	appnet.Close()
 
 	err := stopDNSServer(ctx, l)
 	if err != nil {

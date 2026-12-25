@@ -80,3 +80,19 @@
 .privacy__check > :first-child {
   flex: 1;
 }
+
+.privacy__tabs { max-width: 100%; }
+.privacy__score { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--outline-variant); }
+.privacy__score > b { grid-row: span 2; font-family: var(--font-display); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.privacy__score > b.is-low { color: var(--error); }
+.privacy__score summary { cursor: pointer; overflow-wrap: anywhere; }
+.privacy__score p { margin: 0; font-size: 13px; color: var(--on-surface-variant); }
+.privacy__score .privacy__domains { margin-top: 8px; }
+.privacy__bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.privacy__bars li { display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 11px; color: var(--on-surface-variant); }
+.privacy__bars span { display: flex; align-items: flex-end; width: 100%; height: 96px; border-bottom: 1px solid var(--outline-variant); }
+.privacy__bars i { width: 100%; background: var(--primary); border-radius: 2px 2px 0 0; }
+.privacy__domains li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+
+.privacy { min-width: 0; }
+.privacy__check > span:first-child { min-width: 0; overflow-wrap: anywhere; }

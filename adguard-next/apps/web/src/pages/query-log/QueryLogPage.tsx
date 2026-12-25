@@ -6,10 +6,12 @@ import { COLUMNS, gridTemplate, loadHidden, saveHidden, type ColId } from './col
 import { api } from '@adguard/api-client';
 import { QueryFilters, type StatusFilter } from './components/QueryFilters';
 import { QueryRow } from './components/QueryRow';
-import { toRow } from './model';
+import { firstRuleText, toRow, type QueryRow as QueryRowData } from './model';
+import { applyRuleAction, isValidHostname } from './actions';
 import { navigate, routeParams } from '../../app/router';
 import { openSettings } from '../../app/settingsDialog';
 import { windowLabel } from '../../app/timeWindow';
+import { downloadCsv } from '../../app/csv';
 import './query-log.css';
 
 export const QueryLogPage = () => {
@@ -24,14 +26,47 @@ export const QueryLogPage = () => {
 
     return from > 0 && to > from ? { from, to } : null;
   };
+  // Pencarian dan status diteruskan ke server, jadi seluruh log tersaring, bukan hanya yang sudah dimuat.
+  const [term, setTerm] = createSignal('');
+  createEffect(
+    on(search, (q) => {
+      const t = setTimeout(() => setTerm(q.trim()), 300);
+      onCleanup(() => clearTimeout(t));
+    }),
+  );
+  const serverStatus = () => (status() === 'blocked' ? 'blocked' : status() === 'allowed' ? 'processed' : undefined);
+  const query = (olderThan?: string) => api.queryLog({ limit: 200, search: term() || undefined, response_status: serverStatus(), older_than: olderThan });
+  const [older, setOlder] = createSignal<QueryLogItem[]>([]);
+  const [cursor, setCursor] = createSignal<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = createSignal(false);
   const [log, { refetch }] = createResource(
-    () => routeParams().toString(),
-    () => {
+    () => `${routeParams().toString()}|${term()}|${serverStatus() ?? ''}`,
+    async () => {
+      setOlder([]);
+      setCursor(null);
       const w = span();
+      const res = await query(w ? new Date(w.to).toISOString() : undefined);
+      setCursor(res.oldest || null);
 
-      return api.queryLog({ limit: 200, older_than: w ? new Date(w.to).toISOString() : undefined });
+      return res;
     },
   );
+  const loadOlder = async () => {
+    const from = cursor();
+    if (!from) return;
+    setLoadingOlder(true);
+    try {
+      const res = await query(from);
+      // Filter bisa berubah selagi menunggu.
+      if (cursor() !== from) return;
+      setOlder((prev) => [...prev, ...(res.data ?? [])]);
+      setCursor((res.data?.length ?? 0) > 0 ? res.oldest || null : null);
+    } catch {
+      setNotice('Could not load older queries.');
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
   // Grafik memakai statistik yang disimpan lebih lama daripada query log, jadi jendela lama bisa kosong.
   const [logConfig] = createResource(() => api.queryLogConfig());
   const expired = () => {
@@ -86,7 +121,7 @@ export const QueryLogPage = () => {
     const q = search().trim().toLowerCase();
     const w = span();
     const inWindow = (t: string) => !w || (new Date(t).getTime() >= w.from && new Date(t).getTime() < w.to);
-    const all = [...(w ? [] : liveItems()), ...(log()?.data ?? [])].filter((i) => inWindow(i.time)).map(toRow);
+    const all = [...(w ? [] : liveItems()), ...(log()?.data ?? []), ...older()].filter((i) => inWindow(i.time)).map(toRow);
     return all.filter(
       (r) =>
         (status() === 'all' || r.status === status()) &&
@@ -95,6 +130,31 @@ export const QueryLogPage = () => {
   });
 
   const selectedRow = createMemo(() => rows().find((r) => r.id === selectedId()));
+
+  const summary = createMemo(() => {
+    const all = rows();
+
+    return {
+      shown: all.length,
+      blocked: all.filter((r) => r.status === 'blocked').length,
+      cached: all.filter((r) => r.status === 'cached').length,
+      ms: all.length ? all.reduce((a, r) => a + r.ms, 0) / all.length : 0,
+    };
+  });
+
+  const quick = async (row: QueryRowData) => {
+    try {
+      setNotice(await applyRuleAction(row.domain, row.status === 'blocked' ? 'allow' : 'block'));
+    } catch {
+      setNotice(`Could not change the rule for ${row.domain}.`);
+    }
+  };
+
+  const exportCsv = () =>
+    downloadCsv('sluice-query-log.csv', [
+      ['time', 'client', 'domain', 'type', 'answer', 'status', 'ms', 'rule'],
+      ...rows().map((r) => [r.id.split('|')[0]!, r.client, r.domain, r.type, r.answer, r.status, r.ms, firstRuleText(r) ?? '']),
+    ]);
 
   return (
     <div class="query-log">
@@ -108,6 +168,8 @@ export const QueryLogPage = () => {
           <Checkbox label="Domain" checked disabled helper="Always shown" onChange={() => {}} />
         </Popover>
       </div>
+
+      <Button variant="text" icon="download" disabled={rows().length === 0} onClick={exportCsv}>Export CSV</Button>
 
       <div class="query-log__live">
         <span class={`query-log__dot is-${streamState()}`} aria-hidden="true" />
@@ -146,6 +208,13 @@ export const QueryLogPage = () => {
           )}
         </Show>
       </Dialog>
+
+      <dl class="query-log__summary">
+        <div><dt>Shown</dt><dd>{summary().shown.toLocaleString()}</dd></div>
+        <div><dt>Blocked</dt><dd>{summary().blocked.toLocaleString()}</dd></div>
+        <div><dt>From cache</dt><dd>{summary().cached.toLocaleString()}</dd></div>
+        <div><dt>Average answer</dt><dd>{summary().ms.toFixed(1)} ms</dd></div>
+      </dl>
 
       <Card class="query-log__table">
         <div role="table" aria-label="DNS queries" data-hide={hidden().join(' ')} style={{ '--ql-cols': gridTemplate(hidden()) }}>
@@ -191,6 +260,7 @@ export const QueryLogPage = () => {
                   selected={row.id === selectedId()}
                   isNew={newIds().has(row.id)}
                   onSelect={() => setSelectedId(row.id)}
+                  onQuick={isValidHostname(row.domain) ? () => void quick(row) : undefined}
                 />
               )}
             </For>
@@ -198,6 +268,12 @@ export const QueryLogPage = () => {
         </div>
         </div>
       </Card>
+
+      <Show when={cursor() && !span()}>
+        <Button variant="tonal" loading={loadingOlder()} disabled={loadingOlder()} onClick={() => void loadOlder()}>
+          Load older queries
+        </Button>
+      </Show>
     </div>
   );
 };

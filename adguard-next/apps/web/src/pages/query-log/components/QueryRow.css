@@ -81,3 +81,25 @@
 .query-row:hover {
   background: var(--surface-container);
 }
+
+.query-row__status { display: flex; align-items: center; gap: 8px; }
+.query-row__quick { min-height: 28px; padding: 0 10px; border: 1px solid var(--outline-variant); border-radius: var(--radius); background: var(--surface-container-lowest); color: var(--primary); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.query-row__quick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Dengan penunjuk, tombol baru muncul saat baris disorot atau difokuskan. */
+@media (hover: hover) {
+  .query-row__quick { opacity: 0; }
+  .query-row:hover .query-row__quick, .query-row:focus-within .query-row__quick { opacity: 1; }
+}
+
+/* Ponsel: domain dan status di atas, rincian kecil dalam satu baris di bawahnya. */
+@media (max-width: 839px) {
+  .query-log .query-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; border-bottom: 1px solid var(--outline-variant); border-radius: 0; }
+  .query-log .query-row__domain { order: 0; flex: 1 1 0; min-width: 0; }
+  .query-log .query-row__status { order: 1; }
+  .query-log .query-row__time { order: 3; }
+  .query-log .query-row__client { order: 4; font-size: 12px; }
+  .query-log .query-row__type { order: 5; }
+  .query-log .query-row__answer { order: 6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Elemen kosong selebar baris untuk memaksa pindah baris setelah status. */
+  .query-log .query-row::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+}

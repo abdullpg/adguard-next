@@ -2,26 +2,20 @@
  * Layar lebar: kartu dibagi dua kolom yang saling mengisi, jadi kartu pendek tidak menyisakan lubang.
  * Layar sempit: satu kolom. Yang bukan kartu (banner, tab, grafik) tetap selebar halaman.
  */
-.app__content :is(.insights, .privacy, .clients, .profiles, .traffic, .dns, .encryption, .warp, .cc, .diagnostics, .config) {
+.app__content :is(.insights, .clients, .profiles, .dns, .warp, .cc, .diagnostics, .config) {
   display: block;
   columns: 520px 2;
   column-gap: var(--page-gap);
 }
 
-.app__content :is(.insights, .privacy, .clients, .profiles, .traffic, .dns, .encryption, .warp, .cc, .diagnostics, .config) > * {
+.app__content :is(.insights, .clients, .profiles, .dns, .warp, .cc, .diagnostics, .config) > * {
   min-width: 0;
   break-inside: avoid;
   margin-bottom: var(--page-gap);
 }
 
-.app__content :is(.insights, .privacy, .clients, .profiles, .traffic, .dns, .encryption, .warp, .cc, .diagnostics, .config) > :not(.card),
-/* Grafik live adalah isi utama halaman Traffic. */
-.app__content .traffic > :nth-child(1 of .card) {
+.app__content :is(.insights, .clients, .profiles, .dns, .warp, .cc, .diagnostics, .config) > :not(.card) {
   column-span: all;
-}
-
-.app__content .traffic > :nth-child(1 of .card) {
-  border-top-color: var(--primary);
 }
 
 /* Tab antar halaman dalam satu menu: garis bawah, beda dari tombol pilihan di dalam halaman. */

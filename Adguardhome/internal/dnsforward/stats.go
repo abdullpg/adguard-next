@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/AdguardTeam/AdGuardHome/internal/aghnet"
+	"github.com/AdguardTeam/AdGuardHome/internal/appnet"
 	"github.com/AdguardTeam/AdGuardHome/internal/filtering"
 	"github.com/AdguardTeam/AdGuardHome/internal/querylog"
 	"github.com/AdguardTeam/AdGuardHome/internal/stats"
@@ -28,6 +29,11 @@ func (s *Server) processQueryLogsAndStats(
 	q := pctx.Req.Question[0]
 	host := aghnet.NormalizeDomain(q.Name)
 	processingTime := time.Since(dctx.startTime)
+
+	// The Traffic page shows connections with the name that was resolved.
+	if pctx.Res != nil {
+		appnet.ObserveAnswer(host, pctx.Res.Answer)
+	}
 
 	ip := pctx.Addr.Addr().AsSlice()
 	s.anonymizer.Load()(ip)

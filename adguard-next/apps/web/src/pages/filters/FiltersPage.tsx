@@ -5,6 +5,7 @@ import { BlocklistRow } from './components/BlocklistRow';
 import { AddBlocklistForm } from './components/AddBlocklistForm';
 import { CustomRulesCard } from './components/CustomRulesCard';
 import { DnsRewritesCard } from './components/DnsRewritesCard';
+import { ListTestCard } from './components/ListTestCard';
 import './filters.css';
 
 type Tab = 'blocklists' | 'allowlists' | 'custom' | 'rewrites';
@@ -128,6 +129,10 @@ export const FiltersPage = () => {
               </div>
             </Show>
           </Card>
+
+          <Show when={!isAllow()}>
+            <ListTestCard onAdd={add} />
+          </Show>
         </Match>
         <Match when={tab() === 'custom'}>
           <CustomRulesCard rules={status()?.user_rules ?? []} onSaved={() => refetch()} />

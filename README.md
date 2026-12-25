@@ -11,8 +11,9 @@ A private DNS platform built on [AdGuard Home](https://github.com/AdguardTeam/Ad
 | `install.sh`, `release.sh` | Installer and release builder (`docs/14-installer-and-release.md`) |
 
 ## Tambahan Sluice
-iBlock (ekstensi Brave/Chromium), halaman Privacy, Snowflake, dan integrasi WARP: lihat
-`docs/15-iblock-dan-privacy.md` dan `CHANGELOG.md`.
+- iBlock (ekstensi Brave/Chromium), halaman Privacy, Snowflake, integrasi WARP: `docs/15-iblock-dan-privacy.md`.
+- Trafik per aplikasi dan domain (Windows), izinkan sementara, uji daftar filter, laporan privasi, wizard sertifikat: `docs/16-traffic.md`.
+- Riwayat perubahan: `CHANGELOG.md`.
 
 ## Install
 ```sh
@@ -27,5 +28,15 @@ make ui-build      # builds ../adguard-next and embeds it
 go build -o AdGuardHome .
 ```
 
+Without `make` (for example on Windows):
+
+```sh
+cd adguard-next && pnpm install && pnpm build && cd ../Adguardhome
+cp -r ../adguard-next/apps/web/dist/. build/static/
+cp build/static/index.html build/static/login.html
+cp build/static/index.html build/static/install.html
+go build -o AdGuardHome.exe .
+```
+
 ## License
-GPL-3.0, inherited from AdGuard Home. See `Adguardhome/LICENSE.txt`.
+GPL-3.0, inherited from AdGuard Home. See `LICENSE`.

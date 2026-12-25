@@ -1,6 +1,8 @@
 .traffic {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap, 16px);
+  align-content: start;
 }
 
 .traffic__chart svg {
@@ -157,3 +159,41 @@
 .traffic__days span { display: flex; flex: 1; align-items: flex-end; border-bottom: 1px solid var(--outline-variant); }
 .traffic__days i { width: 100%; min-height: 1px; border-radius: 2px 2px 0 0; background: var(--primary); }
 .traffic__axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--on-surface-variant); }
+
+/* Grafik di kiri, detail koneksi di kanan; di layar sempit ditumpuk. */
+.traffic__overview { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.traffic__overview .traffic__facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-top: 8px; }
+.traffic__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .traffic__overview { grid-template-columns: minmax(0, 1fr); } }
+
+.traffic__scroll { overflow-x: auto; }
+.traffic__pick { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; }
+.traffic__pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.traffic__table tr.is-picked { background: var(--surface-container); }
+.traffic__address { overflow-wrap: anywhere; }
+.traffic__address small { display: block; color: var(--on-surface-variant); }
+
+/* Ringkasan angka di tab Browser. */
+.traffic__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.traffic__tiles > div { padding: 12px; border: 1px solid var(--outline-variant); border-radius: var(--radius); }
+.traffic__tiles dt { color: var(--on-surface-variant); font-size: 12px; }
+.traffic__tiles dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 26px; line-height: 32px; font-variant-numeric: tabular-nums; }
+.traffic__days button { display: flex; flex: 1; align-items: flex-end; padding: 0; border: 0; border-bottom: 1px solid var(--outline-variant); background: none; cursor: pointer; }
+.traffic__days button[aria-pressed='true'] i { background: var(--warning); }
+.traffic__days button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Ponsel: tab dalam tiga kolom agar semuanya terlihat, tabel menjadi daftar kartu. */
+@media (max-width: 700px) {
+  .traffic > .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .traffic > .tabs .tab { height: 40px; }
+  .traffic__now { gap: 16px; flex-wrap: wrap; }
+  .traffic__now dd { font-size: 32px; line-height: 40px; }
+  .traffic__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .traffic__table thead { display: none; }
+  .traffic__table, .traffic__table tbody { display: block; }
+  .traffic__table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--outline-variant); }
+  .traffic__table td, .traffic__table td:not(:first-child) { display: block; width: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .traffic__table td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .traffic__table td[data-label]::before { content: attr(data-label); display: block; color: var(--on-surface-variant); font-size: 11px; }
+  .traffic__table td:empty { display: none; }
+}

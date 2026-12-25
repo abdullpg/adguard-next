@@ -670,3 +670,11 @@ Aturan: **setiap pertemuan, temuan, keputusan, dan perubahan dicatat di sini**, 
 - **Sistem:** DNS dikunci lewat drop-in NetworkManager; binary dipasang di `~/.local/share/sluice/bin`, cadangan `*.bak-20261219-*`.
 - **Belum:** push GitHub (token `gh` tidak berlaku); iBlock belum diuji menyeluruh di profil Brave harian; De-AMP, zapper, dan ikon peringatan belum diuji.
 - **Malam:** popup ala Shields, tab Leak test, gaya dashboard, tabel iBlock disamakan. Temuan: Shields di profil uji menyamarkan hasil blokir iBlock.
+
+
+## 2026-12-25 — Trafik per aplikasi, query log, privasi, enkripsi
+
+- Perubahan: daftar lengkap di `CHANGELOG.md` (1.3.0); rincian dan batasan di `16-traffic.md`.
+- Temuan: sesi ETW tanpa pembaca (proses dimatikan paksa) membuat sesi lain berhenti menerima event. Diatasi dengan satu nama sesi tetap yang diambil alih saat start.
+- Verifikasi: tes Go (Windows) dan 114 tes UI lolos; unduhan 2.000.000 B terhitung 2.009.518 B; dipasang ke service Windows, DNS dan panel merespons.
+- Belum diuji: trafik per aplikasi di Linux (belum ada); sertifikat wizard belum dipakai dari perangkat lain.

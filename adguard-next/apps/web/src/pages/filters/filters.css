@@ -46,3 +46,6 @@
   font-weight: 500;
   color: var(--on-surface-variant);
 }
+
+.filters__test { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.filters__test > .tf-group { flex: 1 1 280px; }

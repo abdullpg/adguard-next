@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/AdguardTeam/AdGuardHome/internal/aghhttp"
+	"github.com/AdguardTeam/AdGuardHome/internal/appnet"
 )
 
 const (
@@ -549,4 +550,9 @@ func (t *trafficSampler) snapshot() (resp *trafficResp) {
 // handleTraffic is the handler for the GET /control/traffic HTTP API.
 func (web *webAPI) handleTraffic(w http.ResponseWriter, r *http.Request) {
 	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, trafficStats.snapshot())
+}
+
+// handleTrafficApps is the handler for the GET /control/traffic/apps HTTP API.
+func (web *webAPI) handleTrafficApps(w http.ResponseWriter, r *http.Request) {
+	aghhttp.WriteJSONResponseOK(r.Context(), web.logger, w, r, appnet.Current())
 }

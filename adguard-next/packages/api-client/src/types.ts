@@ -31,6 +31,40 @@ export type Stats = {
   top_upstreams_avg_time: TopEntry[];
 };
 
+export type AppUsage = { rx: number; tx: number };
+
+/** Trafik satu aplikasi di komputer yang menjalankan Sluice. */
+export type AppTraffic = {
+  name: string;
+  path: string;
+  rx_bps: number;
+  tx_bps: number;
+  today: AppUsage;
+  week: AppUsage;
+  conns: number;
+};
+
+export type AppConn = {
+  app: string;
+  proto: 'tcp' | 'udp';
+  remote_ip: string;
+  /** Kosong bila alamatnya tidak diresolusi lewat Sluice. */
+  domain: string;
+  remote_port: number;
+  rx: number;
+  tx: number;
+  last_seen: number;
+};
+
+export type AppTrafficResp = {
+  available: boolean;
+  reason: string;
+  apps: AppTraffic[];
+  connections: AppConn[];
+  /** Hanya hari ini. */
+  domains: (AppUsage & { domain: string })[];
+};
+
 export type FilteringReason = string;
 
 /** Aturan yang cocok dengan permintaan (ResultRule di spesifikasi). */
@@ -73,6 +107,21 @@ export type QueryLogItem = {
 };
 
 export type QueryLog = { data: QueryLogItem[]; oldest: string };
+
+export type ReportCount = { name: string; queries: number; blocked: number };
+export type ReportWeek = { queries: number; blocked: number };
+
+export type PrivacyReport = {
+  week: ReportWeek;
+  previous: ReportWeek;
+  /** Tujuh hari, terlama dulu. */
+  days: ReportWeek[];
+  top_blocked: ReportCount[] | null;
+  devices: ReportCount[] | null;
+  apps: { name: string; score: number; domains: number; trackers: ReportCount[] | null }[] | null;
+};
+
+export type GeneratedCert = { certificate_path: string; private_key_path: string; ca_path: string };
 
 export type Filter = {
   id: number;

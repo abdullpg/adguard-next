@@ -5,7 +5,11 @@ import { api, type SpeedtestState, type TrafficPoint } from '@adguard/api-client
 import { createPolledResource } from '../../app/poll';
 import { onStreamChange, useStream } from '../../app/stream';
 import { navigate } from '../../app/router';
+import { AppsTab } from './AppsTab';
 import { BrowserTraffic } from './BrowserTraffic';
+import { DevicesTab } from './DevicesTab';
+import { DomainsTab } from './DomainsTab';
+import { bytes, rate } from './format';
 import './traffic.css';
 
 type Source = 'warp' | 'uplink';
@@ -14,21 +18,6 @@ const SOURCES: TabItem<Source>[] = [
   { id: 'warp', label: 'WARP tunnel' },
   { id: 'uplink', label: 'Physical link' },
 ];
-
-/** Ukuran byte dalam satuan biner, dengan dua angka desimal untuk satuan besar. */
-export const bytes = (n: number) => {
-  if (n < 1024) return `${n} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = n / 1024;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${v.toFixed(v < 10 ? 2 : 1)} ${units[i]}`;
-};
-
-const rate = (bps: number) => `${bytes(Math.round(bps))}/s`;
 
 /** Batas skala yang mudah dibaca: 1, 2, atau 5 kali pangkat sepuluh dalam satuannya, minimal 1 KB/s. */
 export const niceRate = (bps: number) => {
@@ -229,6 +218,40 @@ const SpeedtestCard = () => {
   );
 };
 
+type View = 'overview' | 'apps' | 'domains' | 'browser' | 'devices' | 'tests';
+
+const VIEWS: TabItem<View>[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'apps', label: 'Apps' },
+  { id: 'domains', label: 'Domains' },
+  { id: 'browser', label: 'Browser' },
+  { id: 'devices', label: 'Devices' },
+  { id: 'tests', label: 'Speed test' },
+];
+
+/** Disimpan di modul, jadi tab terakhir tetap terpilih saat kembali ke halaman ini. */
+const [view, setView] = createSignal<View>('overview');
+
+/** Data per aplikasi dipakai tab Apps dan Domains; hanya diambil selama salah satunya terbuka. */
+const AppViews = () => {
+  const [data] = createPolledResource(() => api.trafficApps(), 2000);
+
+  return (
+    <Show when={data()} fallback={<Skeleton label="applications" lines={4} />}>
+      {(d) => (
+        <>
+          <Show when={d().reason}>
+            <Banner tone="warning" message={`${d().available ? 'Per application data has stopped' : 'Per application data is off'}: ${d().reason}.`} />
+          </Show>
+          <Show when={view() === 'apps'} fallback={<DomainsTab data={d()} />}>
+            <AppsTab data={d()} />
+          </Show>
+        </>
+      )}
+    </Show>
+  );
+};
+
 /** Kecepatan live, total, info tunnel WARP, dan riwayat. Diperbarui saat ada sampel baru lewat stream, atau tiap 2 detik bila stream putus. */
 export const TrafficPage = () => {
   const { live } = useStream();
@@ -244,68 +267,86 @@ export const TrafficPage = () => {
   return (
     <div class="traffic">
       <StaleNote since={staleSince()} />
-      <Show when={data()} fallback={<Skeleton label="traffic" lines={4} />}>
-        {(d) => (
-          <>
-            {/* Satu banner untuk semua peringatan, supaya grafik tidak terdorong ke bawah. */}
-            <Show when={d().alerts.length > 0}>
-              <Banner
-                tone="warning"
-                message={d().alerts.join(' ')}
-                action={d().alerts.some((a) => a.includes('WARP')) ? { label: 'Open WARP', onClick: () => navigate('warp') } : undefined}
-              />
-            </Show>
+      <Tabs items={VIEWS} value={view()} onChange={setView} label="Traffic view" />
 
-            <Card title="Live traffic" hint="Last hour. Hover or use the arrow keys to read each sample. Totals count from when the network card last started.">
-              <Tabs items={SOURCES} value={source()} onChange={setSource} label="Traffic source" />
-              <dl class="traffic__now">
-                <div><dt><i class="traffic__swatch traffic__swatch--down" /> Download</dt><dd>{rate(down())}</dd></div>
-                <div><dt><i class="traffic__swatch traffic__swatch--up" /> Upload</dt><dd>{rate(up())}</dd></div>
-              </dl>
-              <Chart points={d().history} source={source()} />
-              <dl class="traffic__facts">
-                <div><dt>Total downloaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_rx ?? 0 : totals()?.up_rx ?? 0)}</dd></div>
-                <div><dt>Total uploaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_tx ?? 0 : totals()?.up_tx ?? 0)}</dd></div>
-                <div><dt>Network card</dt><dd>{d().uplink || '—'}</dd></div>
-                <Show when={source() === 'warp' && d().warp}>
-                  {(w) => (
-                    <>
-                      <div><dt>Latency</dt><dd>{w().latency_ms} ms</dd></div>
-                      <div><dt>Estimated loss</dt><dd>{w().loss_pct}%</dd></div>
-                      <div><dt>Protocol</dt><dd>{w().protocol || '—'}</dd></div>
-                      <div><dt>Cloudflare location</dt><dd>{w().colo || '—'}</dd></div>
-                      <div><dt>Last handshake</dt><dd>{w().handshake || '—'}</dd></div>
-                    </>
-                  )}
-                </Show>
-              </dl>
-            </Card>
-
-            <BrowserTraffic />
-
-            <SpeedtestCard />
-
-            <Show when={source() === 'warp' && d().warp_history.length > 0}>
-              <Card title="WARP latency history">
-                <ul class="traffic__list">
-                  {d()
-                    .warp_history.slice(-12)
-                    .reverse()
-                    .map((p) => (
-                      <li>
-                        <span>{time(p.at)}</span>
-                        <span>{p.latency_ms} ms</span>
-                        <span>loss {p.loss_pct}%</span>
-                        <span>{p.colo || '—'}</span>
-                      </li>
-                    ))}
-                </ul>
-              </Card>
-            </Show>
-          </>
-        )}
+      <Show when={view() === 'apps' || view() === 'domains'}>
+        <AppViews />
       </Show>
-      <Show when={data.error}>
+      <Show when={view() === 'browser'}>
+        <BrowserTraffic />
+      </Show>
+      <Show when={view() === 'devices'}>
+        <DevicesTab />
+      </Show>
+      <Show when={view() === 'tests'}>
+        <SpeedtestCard />
+      </Show>
+
+      <Show when={view() === 'overview'}>
+        <Show when={data()} fallback={<Skeleton label="traffic" lines={4} />}>
+          {(d) => (
+            <>
+              {/* Satu banner untuk semua peringatan, supaya grafik tidak terdorong ke bawah. */}
+              <Show when={d().alerts.length > 0}>
+                <Banner
+                  tone="warning"
+                  message={d().alerts.join(' ')}
+                  action={d().alerts.some((a) => a.includes('WARP')) ? { label: 'Open WARP', onClick: () => navigate('warp') } : undefined}
+                />
+              </Show>
+
+              <div class="traffic__overview">
+                <Card title="Live traffic" hint="Last hour. Hover or use the arrow keys to read each sample.">
+                  <Tabs items={SOURCES} value={source()} onChange={setSource} label="Traffic source" />
+                  <dl class="traffic__now">
+                    <div><dt><i class="traffic__swatch traffic__swatch--down" /> Download</dt><dd>{rate(down())}</dd></div>
+                    <div><dt><i class="traffic__swatch traffic__swatch--up" /> Upload</dt><dd>{rate(up())}</dd></div>
+                  </dl>
+                  <Chart points={d().history} source={source()} />
+                </Card>
+
+                <Card title="Connection" hint="Totals count from when the network card last started.">
+                  <dl class="traffic__facts">
+                    <div><dt>Total downloaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_rx ?? 0 : totals()?.up_rx ?? 0)}</dd></div>
+                    <div><dt>Total uploaded</dt><dd>{bytes(source() === 'warp' ? totals()?.warp_tx ?? 0 : totals()?.up_tx ?? 0)}</dd></div>
+                    <div><dt>Network card</dt><dd>{d().uplink || '—'}</dd></div>
+                    <Show when={source() === 'warp' && d().warp}>
+                      {(w) => (
+                        <>
+                          <div><dt>Latency</dt><dd>{w().latency_ms} ms</dd></div>
+                          <div><dt>Estimated loss</dt><dd>{w().loss_pct}%</dd></div>
+                          <div><dt>Protocol</dt><dd>{w().protocol || '—'}</dd></div>
+                          <div><dt>Cloudflare location</dt><dd>{w().colo || '—'}</dd></div>
+                          <div><dt>Last handshake</dt><dd>{w().handshake || '—'}</dd></div>
+                        </>
+                      )}
+                    </Show>
+                  </dl>
+                </Card>
+              </div>
+
+              <Show when={source() === 'warp' && d().warp_history.length > 0}>
+                <Card title="WARP latency history">
+                  <ul class="traffic__list">
+                    {d()
+                      .warp_history.slice(-12)
+                      .reverse()
+                      .map((p) => (
+                        <li>
+                          <span>{time(p.at)}</span>
+                          <span>{p.latency_ms} ms</span>
+                          <span>loss {p.loss_pct}%</span>
+                          <span>{p.colo || '—'}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </Card>
+              </Show>
+            </>
+          )}
+        </Show>
+      </Show>
+      <Show when={view() === 'overview' && data.error}>
         <Banner tone="error" message="Could not load traffic data." action={{ label: 'Retry', onClick: () => void refetch() }} />
       </Show>
     </div>

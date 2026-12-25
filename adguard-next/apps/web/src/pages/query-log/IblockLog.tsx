@@ -1,7 +1,10 @@
 import { For, Show, createMemo, createSignal } from 'solid-js';
-import { Banner, Card, Dialog, ListItem, StatusPill, TextField } from '@adguard/ui';
+import { Banner, Button, Card, Dialog, ListItem, Select, Snackbar, StatusPill, TextField } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
+import { downloadCsv } from '../../app/csv';
+import { useDomainBlock } from '../traffic/useDomainBlock';
+import { isValidHostname } from './actions';
 import './components/QueryRow.css';
 import './components/QueryFilters.css';
 
@@ -13,11 +16,20 @@ export const IblockLog = () => {
   const [events, { refetch }] = createPolledResource(() => api.iblockLog(), 5000);
   const [search, setSearch] = createSignal('');
   const [open, setOpen] = createSignal<{ label: string; value: string }[]>();
+  const [site, setSite] = createSignal('');
+  const block = useDomainBlock();
+  const sites = createMemo(() => [...new Set((events() ?? []).map((e) => e.site).filter(Boolean))].sort());
   const rows = createMemo(() => {
     const q = search().trim().toLowerCase();
 
-    return (events() ?? []).filter((e) => !q || `${e.host} ${e.site} ${e.type} ${e.rule} ${e.list}`.toLowerCase().includes(q));
+    return (events() ?? []).filter((e) => (!site() || e.site === site()) && (!q || `${e.host} ${e.site} ${e.type} ${e.rule} ${e.list}`.toLowerCase().includes(q)));
   });
+  const exportCsv = () =>
+    downloadCsv('iblock-log.csv', [
+      ['time', 'site', 'domain', 'type', 'rule', 'list'],
+      ...rows().map((e) => [new Date(e.time).toISOString(), e.site, e.host, e.type, e.rule, e.list]),
+    ]);
+  const openHost = () => open()?.find((f) => f.label === 'Domain')?.value ?? '';
 
   return (
     <div class="query-log">
@@ -32,6 +44,8 @@ export const IblockLog = () => {
             onInput={(e) => setSearch(e.currentTarget.value)}
           />
         </div>
+        <Select id="iblock-log-site" label="Site" value={site()} options={[{ value: '', label: 'All sites' }, ...sites().map((v) => ({ value: v, label: v }))]} onChange={setSite} />
+        <Button variant="text" icon="download" disabled={rows().length === 0} onClick={exportCsv}>Export CSV</Button>
         <div class="query-log__live">{rows().length.toLocaleString()} blocked in the browser</div>
       </div>
 
@@ -50,7 +64,14 @@ export const IblockLog = () => {
             )}
           </For>
         </dl>
+        <Show when={isValidHostname(openHost()) && block.ready()}>
+          <p class="query-log__notice">iBlock only covers this browser. Blocking in DNS covers every device that uses Sluice.</p>
+          <Button variant="tonal" icon="block" onClick={() => void block.toggle(openHost())}>{block.label(openHost())} in DNS</Button>
+        </Show>
       </Dialog>
+      <Show when={block.note()}>
+        <Snackbar message={block.note()} />
+      </Show>
 
       <Card class="query-log__table">
         <div role="table" aria-label="Requests blocked by iBlock" style={{ '--ql-cols': '130px 1.2fr 2fr 72px 1.4fr 110px' }}>

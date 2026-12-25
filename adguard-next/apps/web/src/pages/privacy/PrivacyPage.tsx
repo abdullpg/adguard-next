@@ -1,8 +1,9 @@
 import { For, Show, createSignal } from 'solid-js';
-import { Button, Card, ListItem, Select, Skeleton, Snackbar, StatusPill, Switch } from '@adguard/ui';
+import { Button, Card, ListItem, Select, Skeleton, Snackbar, StatusPill, Switch, Tabs, type TabItem } from '@adguard/ui';
 import { api } from '@adguard/api-client';
 import { createPolledResource } from '../../app/poll';
 import { navigate } from '../../app/router';
+import { AppScores, WeeklyReport } from './Report';
 import { SiteCheck } from './SiteCheck';
 import './privacy.css';
 
@@ -33,7 +34,17 @@ const Check = (props: { headline: string; detail: string; ok: boolean; fix?: () 
   />
 );
 
+type View = 'status' | 'apps' | 'week' | 'tools';
+
+const VIEWS: TabItem<View>[] = [
+  { id: 'status', label: 'Protection status' },
+  { id: 'apps', label: 'Apps' },
+  { id: 'week', label: 'Weekly report' },
+  { id: 'tools', label: 'Tools' },
+];
+
 export const PrivacyPage = () => {
+  const [view, setView] = createSignal<View>('status');
   const [warp] = createPolledResource(() => api.warpStatus(), 5000);
   const [system] = createPolledResource(() => api.privacySystem(), 10000);
   const [excluded] = createPolledResource(() => api.warpSplitIPs(), 15000);
@@ -65,6 +76,16 @@ export const PrivacyPage = () => {
 
   return (
     <div class="privacy">
+      <Tabs class="privacy__tabs" items={VIEWS} value={view()} onChange={setView} label="Privacy view" />
+
+      <Show when={view() === 'apps'}>
+        <AppScores />
+      </Show>
+      <Show when={view() === 'week'}>
+        <WeeklyReport />
+      </Show>
+
+      <Show when={view() === 'status'}>
       <Card title="Is everything going through Sluice?">
         <Show when={warp()}>
           <Check
@@ -114,7 +135,9 @@ export const PrivacyPage = () => {
           />
         </Show>
       </Card>
+      </Show>
 
+      <Show when={view() === 'tools'}>
       <SiteCheck />
 
       <Card title="Snowflake proxy">
@@ -147,6 +170,7 @@ export const PrivacyPage = () => {
           )}
         </Show>
       </Card>
+      </Show>
 
       <Show when={note()}>
         <Snackbar message={note()} />

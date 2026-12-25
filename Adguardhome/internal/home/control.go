@@ -244,6 +244,9 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodGet, "/control/traffic", web.handleTraffic)
 	web.httpReg.Register(http.MethodGet, "/control/stream", web.handleStream)
 
+	// Traffic per application on this computer.  run starts the measurement.
+	web.httpReg.Register(http.MethodGet, "/control/traffic/apps", web.handleTrafficApps)
+
 	// Speed test: nonaktif secara default. Jadwal dan hasil disimpan di workDir.
 	speedTests.start(web.conf.workDir)
 	web.httpReg.Register(http.MethodGet, "/control/speedtest", web.handleSpeedtestGet)
@@ -264,6 +267,12 @@ func (web *webAPI) registerControlHandlers() {
 	web.httpReg.Register(http.MethodPost, "/control/activity/anonymize", web.handleActivityAnonymize)
 	web.httpReg.Register(http.MethodGet, "/control/performance", web.handlePerformance)
 	web.httpReg.Register(http.MethodPost, "/control/filtering/impact", web.handleRuleImpact)
+	tempAllows.start(web.conf.workDir, web.logger)
+	web.httpReg.Register(http.MethodPost, "/control/filtering/temp_allow", web.handleTempAllow)
+	web.httpReg.Register(http.MethodPost, "/control/filtering/list_impact", web.handleListImpact)
+	web.httpReg.Register(http.MethodGet, "/control/privacy/report", web.handlePrivacyReport)
+	web.httpReg.Register(http.MethodPost, "/control/tls/generate", web.handleTLSGenerate)
+	web.httpReg.Register(http.MethodGet, "/control/tls/ca", web.handleTLSCA)
 	web.httpReg.Register(http.MethodPost, "/control/filtering/test_rules", web.handleRuleTest)
 
 	// Aset: file eksternal yang dipakai fitur tertentu (misalnya GeoIP), diunduh

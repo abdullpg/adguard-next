@@ -41,7 +41,7 @@ export const DESTINATIONS: Destination[] = [
 
   { id: 'filters', hint: 'Blocklists, custom rules and DNS rewrites', label: 'Filtering & rules', icon: 'shield', group: 'protection', bar: true, keywords: 'blocklist rewrite custom rules allowlist', menu: 'Filtering', tab: 'Lists & rules' },
   { id: 'blocked', hint: 'Block whole apps and services', label: 'Blocked services', icon: 'block', group: 'protection', keywords: 'apps social', parent: 'filters', tab: 'Blocked services' },
-  { id: 'privacy', hint: 'Leak check, Snowflake proxy and browser extension', label: 'Privacy', icon: 'verified_user', group: 'protection', keywords: 'leak snowflake tor ublock warp dns' },
+  { id: 'privacy', hint: 'Protection status, application scores and weekly report', label: 'Privacy', icon: 'verified_user', group: 'protection', keywords: 'leak snowflake tor ublock warp dns' },
   { id: 'clients', hint: 'Devices that use this DNS server', label: 'Clients', icon: 'devices', group: 'protection', bar: true, keywords: 'devices hosts', menu: 'Devices', tab: 'Clients' },
   { id: 'profiles', hint: 'Policies you can apply to groups of devices', label: 'Groups & profiles', icon: 'family_restroom', group: 'protection', keywords: 'policy parental', parent: 'clients', tab: 'Groups & profiles' },
 

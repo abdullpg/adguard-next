@@ -129,3 +129,12 @@
   min-width: 112px;
   border-radius: 999px;
 }
+
+.query-log__summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.query-log__summary > div { padding: 10px 16px; border: 1px solid var(--outline-variant); border-radius: var(--radius); background: var(--surface-container-lowest); }
+.query-log__summary dt { font-size: 12px; color: var(--on-surface-variant); }
+.query-log__summary dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; line-height: 28px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .query-log__summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.query-log__bar > :has(> select) { width: 220px; max-width: 100%; }
+@media (max-width: 700px) { .query-log__bar > :has(> select) { width: 100%; } }

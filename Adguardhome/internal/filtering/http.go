@@ -1,6 +1,7 @@
 package filtering
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -354,6 +355,14 @@ func (d *DNSFilter) handleFilteringSetRules(w http.ResponseWriter, r *http.Reque
 	}
 
 	d.conf.UserRules = req.Rules
+	d.conf.ConfModifier.Apply(ctx)
+	d.EnableFilters(true)
+}
+
+// UpdateUserRules replaces the custom rules with the result of update and saves
+// the configuration.
+func (d *DNSFilter) UpdateUserRules(ctx context.Context, update func(rules []string) []string) {
+	d.conf.UserRules = update(slices.Clone(d.conf.UserRules))
 	d.conf.ConfModifier.Apply(ctx)
 	d.EnableFilters(true)
 }

@@ -12,6 +12,7 @@
   "dependencies": {
     "@adguard/api-client": "workspace:*",
     "@adguard/ui": "workspace:*",
+    "qrcode-generator": "^2.0.4",
     "solid-js": "^1.9.0"
   },
   "devDependencies": {

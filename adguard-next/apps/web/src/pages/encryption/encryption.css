@@ -21,3 +21,16 @@
   justify-content: flex-end;
   margin-top: 16px;
 }
+
+.encryption { grid-template-columns: minmax(0, 1fr); max-width: 880px; align-content: start; }
+.encryption__address { margin: 0; font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 18px; overflow-wrap: anywhere; }
+.encryption__steps { margin: 0; padding-left: 20px; display: grid; gap: 16px; }
+.encryption__steps p { margin: 4px 0 8px; }
+.encryption__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 8px; }
+.encryption__row > .tf-group { flex: 1 1 240px; }
+.encryption__link { color: var(--primary); font-weight: 500; }
+.encryption__phone { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.encryption__phone > div { flex: 1 1 260px; }
+.encryption__phone p { margin: 0 0 12px; font-size: 14px; }
+.encryption__qr { border-radius: var(--radius); image-rendering: pixelated; max-width: 100%; }
+.encryption__advanced summary { cursor: pointer; padding: 8px 0; color: var(--on-surface-variant); }

@@ -2,6 +2,17 @@
 
 Sluice memakai nomor versi sendiri; iBlock (ekstensi browser) juga.
 
+## Sluice 1.3.0 — belum dirilis
+
+- **Traffic** dirancang ulang: Overview, Apps, Domains, Browser, Devices, Speed test. Di Windows ada pemakaian data per aplikasi, koneksi aktif, dan domain (lewat ETW); di Linux belum.
+- **Query log**: pencarian dan status disaring di server, muat data lama, ringkasan, ekspor CSV, Allow/Block dari baris, tampilan ringkas di ponsel.
+- **Izinkan sementara** domain yang diblokir (10 menit, 1 jam, 1 hari).
+- **Filters**: uji dampak sebuah daftar filter terhadap query 7 hari sebelum ditambahkan.
+- **Privacy**: skor per aplikasi berdasarkan pelacak yang dihubungi, dan laporan mingguan.
+- **Encryption**: wizard sertifikat DoH/DoT, peringatan kedaluwarsa, QR untuk iPhone/iPad.
+- **iBlock analytics**: tab Overview/Browsers/Setup, blokir di DNS, filter situs, ekspor log. Ekstensi tetap 1.4.0.
+- API baru: `traffic/apps`, `filtering/temp_allow`, `filtering/list_impact`, `privacy/report`, `tls/generate`, `tls/ca`.
+
 ## Sluice 1.2.0 — 2026-12-24
 
 - Server digabung dengan AdGuard Home **v1.0.3** (termasuk perbaikan keamanan GHSA-8xv2-p3c9-j63f dan GHSA-m4q5-2f42-6fcx). Skema config naik dari 34 ke 35; nilai pengaturan tidak berubah.

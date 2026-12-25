@@ -49,6 +49,19 @@ export const QueryDetail = (props: Props) => {
     }
   };
 
+  const allowFor = async (minutes: number, label: string) => {
+    setBusy('allow');
+    setError('');
+    try {
+      await api.tempAllow(props.row.domain, minutes);
+      props.onChanged(`${props.row.domain} is allowed for ${label}. The rule removes itself after that.`);
+    } catch {
+      setError('Could not allow it for a while. If you already have your own allow rule for it, nothing needs to change.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div class="query-detail">
       <dl class="query-detail__facts">
@@ -102,6 +115,19 @@ export const QueryDetail = (props: Props) => {
             )}
           </Show>
         </section>
+      </Show>
+
+      <Show when={props.row.status === 'blocked' && canAct()}>
+        <div class="query-detail__actions" role="group" aria-label="Allow for a while">
+          <span class="query-detail__hint">Allow for a while:</span>
+          <For each={[[10, '10 minutes'], [60, '1 hour'], [1440, '1 day']] as const}>
+            {([minutes, label]) => (
+              <Button variant="outlined" disabled={busy() !== null} onClick={() => void allowFor(minutes, label)}>
+                {label}
+              </Button>
+            )}
+          </For>
+        </div>
       </Show>
 
       <div class="query-detail__actions">

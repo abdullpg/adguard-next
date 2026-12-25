@@ -37,6 +37,9 @@ import type {
   IblockEvent,
   SiteCheckResult,
   TrafficResp,
+  PrivacyReport,
+  GeneratedCert,
+  AppTrafficResp,
   SpeedtestResult,
   SpeedtestState,
   ActivitySummary,
@@ -67,11 +70,12 @@ export const api = {
 
   // Statistik dan log
   stats: (recentMs?: number) => request<Stats>(recentMs ? `/stats?recent=${recentMs}` : '/stats'),
-  queryLog: (params: { limit?: number; search?: string; older_than?: string } = {}) => {
+  queryLog: (params: { limit?: number; search?: string; older_than?: string; response_status?: string } = {}) => {
     const q = new URLSearchParams();
     if (params.limit) q.set('limit', String(params.limit));
     if (params.search) q.set('search', params.search);
     if (params.older_than) q.set('older_than', params.older_than);
+    if (params.response_status) q.set('response_status', params.response_status);
     const qs = q.toString();
     return request<QueryLog>(`/querylog${qs ? `?${qs}` : ''}`);
   },
@@ -205,6 +209,11 @@ export const api = {
   queryPacket: (time: string, which: 'answer' | 'original') =>
     request<Packet>(`/querylog/packet?time=${encodeURIComponent(time)}&which=${which}`),
   traffic: () => request<TrafficResp>('/traffic'),
+  tempAllow: (domain: string, minutes: number) => post<void>('/filtering/temp_allow', { domain, minutes }),
+  listImpact: (url: string) => post<RuleImpact>('/filtering/list_impact', { url }),
+  privacyReport: () => request<PrivacyReport>('/privacy/report'),
+  tlsGenerate: (serverName: string) => post<GeneratedCert>('/tls/generate', { server_name: serverName }),
+  trafficApps: () => request<AppTrafficResp>('/traffic/apps'),
 
   // Speed test berkala (nonaktif secara default)
   speedtest: () => request<SpeedtestState>('/speedtest'),

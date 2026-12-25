@@ -4,6 +4,7 @@ import { api } from '@adguard/api-client';
 import { Banner, Button } from '@adguard/ui';
 import { blockRate, formatNumber, secondsAsMs } from '../../api/format';
 import { useStream } from '../../app/stream';
+import { certDaysLeft } from '../encryption/expiry';
 import { navigate } from '../../app/router';
 import { ProtectionCard } from './components/ProtectionCard';
 import { ProtectionModules } from './components/ProtectionModules';
@@ -18,6 +19,8 @@ const PAUSE_MS = 30 * 60 * 1000;
 
 export const DashboardPage = () => {
   const [status, { refetch: refetchStatus }] = createPolledResource(() => api.status(), 5000);
+  const [tls] = createPolledResource(() => api.tlsStatus(), 3600000);
+  const certLeft = () => (tls()?.enabled ? certDaysLeft(tls()?.not_after) : null);
   const [stats, { refetch: refetchStats }] = createPolledResource(() => api.stats(), 5000);
 
   const browser = useBrowserStats();
@@ -46,6 +49,9 @@ export const DashboardPage = () => {
 
   return (
     <div class="dashboard">
+      <Show when={(certLeft() ?? 99) < 30}>
+        <Banner tone="warning" message={certLeft()! < 0 ? 'The encryption certificate has expired.' : `The encryption certificate expires in ${certLeft()} days.`} action={{ label: 'Open encryption', onClick: () => navigate('encryption') }} />
+      </Show>
       <Show when={!error()} fallback={<Banner message={`Could not load dashboard data: ${(error() instanceof Error ? (error() as Error).message : String(error()))}`} action={{ label: 'Retry', onClick: refresh }} />}>
         <ProtectionModules
           action={

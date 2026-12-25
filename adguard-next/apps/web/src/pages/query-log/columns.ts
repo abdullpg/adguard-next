@@ -6,7 +6,7 @@ export const COLUMNS: { id: ColId; label: string; width: string }[] = [
   { id: 'client', label: 'Client', width: '1.2fr' },
   { id: 'type', label: 'Type', width: '60px' },
   { id: 'answer', label: 'Answer', width: '1.4fr' },
-  { id: 'status', label: 'Status', width: '110px' },
+  { id: 'status', label: 'Status', width: '190px' },
 ];
 
 const KEY = 'sluice.querylog.hidden';
