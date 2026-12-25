@@ -139,7 +139,7 @@ parse_args() {
   ((${#UPSTREAMS[@]})) || UPSTREAMS=("https://9.9.9.10/dns-query")
   ((${#BOOTSTRAPS[@]})) || BOOTSTRAPS=("9.9.9.10" "149.112.112.10")
 
-  [[ "$DNS_PORT" =~ ^[0-9]+$ ]] && ((DNS_PORT >= 1 && DNS_PORT <= 65535)) || die "--dns-port must be 1-65535"
+  if ! [[ "$DNS_PORT" =~ ^[0-9]+$ ]] || ((DNS_PORT < 1 || DNS_PORT > 65535)); then die "--dns-port must be 1-65535"; fi
   [[ "$WEB_ADDR" =~ ^[^[:space:]]+:[0-9]+$ ]] || die "--web-addr must look like HOST:PORT"
   [[ -z "$SHA256" || "$SHA256" =~ ^[0-9a-fA-F]{64}$ ]] || die "--sha256 must be 64 hex digits"
   ((! WITH_WARP || ACCEPT_WARP_TOS)) || die "--with-warp needs --accept-warp-tos: you must accept Cloudflare's terms yourself"
@@ -387,7 +387,9 @@ json_escape() {
 }
 
 read_credentials() {
-  [[ -n "$ADMIN_USER" ]] || { ((DRY_RUN)) && ADMIN_USER="admin" || read -r -p "Administrator name: " ADMIN_USER; }
+  if [[ -z "$ADMIN_USER" ]]; then
+    if ((DRY_RUN)); then ADMIN_USER="admin"; else read -r -p "Administrator name: " ADMIN_USER; fi
+  fi
   [[ "$ADMIN_USER" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "administrator name: letters, digits, . _ - only"
 
   if [[ -n "$PASSWORD_FILE" ]]; then
@@ -450,8 +452,8 @@ verify_dns() {
   fi
 
   command -v dig >/dev/null || { warn "dig not found; skipping the DNS self-test"; return 0; }
-  local i
-  for i in 1 2 3 4 5; do
+  local _
+  for _ in 1 2 3 4 5; do
     if [[ -n "$(dig +short +time=3 +tries=1 @127.0.0.1 -p "$DNS_PORT" example.com 2>/dev/null)" ]]; then
       log "DNS self-test passed"
       return 0
